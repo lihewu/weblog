@@ -48,12 +48,11 @@
 
 Windows PowerShell，分别在对应子目录运行。本机 JDK 17，Java 编译目标 1.8，Node 版本要求见 [package.json](weblog-vue3/package.json)。`.tools/` 和 `node_modules/` 未入库，缺失时遵守第 2 节。
 
-后端 `weblog-springboot/`，使用已有缓存和本机控制台日志配置。执行前确认开发环境与生产资源隔离。临时指定 `dev` 不改变项目默认配置。
+后端 `weblog-springboot/` 使用已有缓存。默认环境为 `dev`，Spring 测试显式使用 `@ActiveProfiles("test")`。运行前排除外部 profile 和日志配置覆盖，确认环境与生产资源隔离。首次移除旧资源后用 `clean test` 清理残留的编译产物。
 
 ```powershell
 $repository = (Resolve-Path .tools/maven-repository).Path
-$logConfig = ([uri](Resolve-Path .tools/test-logback.xml).Path).AbsoluteUri
-.\.tools\apache-maven-3.9.16\bin\mvn.cmd -o "-Dmaven.repo.local=$repository" "-Dlogging.config=$logConfig" "-Dspring.profiles.active=dev" test
+.\.tools\apache-maven-3.9.16\bin\mvn.cmd -o "-Dmaven.repo.local=$repository" test
 ```
 
 打包可将末尾的 `test` 换为 `package`。从 `weblog-web/target/` 选择本次生成的可执行 JAR，用 `java -jar <实际文件路径> --spring.profiles.active=dev` 启动。接口文档入口为 `http://localhost:8080/doc.html`。
@@ -77,7 +76,7 @@ $logConfig = ([uri](Resolve-Path .tools/test-logback.xml).Path).AbsoluteUri
 ### 4.3 通用与安全
 
 - 先读后改，保持改动聚焦，不编造文件、接口或依赖。使用 UTF-8，通常用 LF，`.cmd` 用 CRLF。禁止硬编码本机绝对路径、账号、密码或密钥。
-- 后端用 `@Slf4j`，不用 `System.out.println`。关键写操作应记录可追踪的操作信息。现有 `@ApiOperationLog` 会序列化完整入参和出参，只有确认内容可安全记录时才能使用。敏感接口在完成并验证脱敏前仅记录必要元数据。
+- 后端用 `@Slf4j`，不用 `System.out.println`。关键写操作应记录可追踪的操作信息。`@ApiOperationLog` 仅记录静态描述、方法、耗时、异常类型和 TraceId。禁止输出原始入参、响应、凭据及含敏感值的异常信息。自定义校验消息不得拼接用户输入。
 - 代码、日志、文档、截图和交付输出不得泄露凭据、Token、Cookie 或个人敏感数据。测试使用隔离资源和虚构数据。数据库结构变更附迁移脚本与回滚方案，`DROP`、`TRUNCATE` 等按第 2 节单独授权。
 
 ## 5. Git 与交付

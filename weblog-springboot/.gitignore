@@ -34,3 +34,4 @@ build/
 
 # Local development tools
 /.tools/
+weblog-logs/

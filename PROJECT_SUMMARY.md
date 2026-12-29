@@ -1,6 +1,6 @@
 # Weblog 项目整理汇总
 
-> 更新于 2026-12-28。协作流程见 [AGENTS.md V1.1](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
+> 更新于 2026-12-29。协作流程见 [AGENTS.md V1.1](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
 
 ## 1. 项目概览
 
@@ -8,7 +8,7 @@
 - **架构**：后端 Spring Boot 多模块 Maven 工程（`weblog-springboot`）+ 前端 Vue 3 + TypeScript + Vite 工程（`weblog-vue3`）。
 - **代码来源**：按 git 提交记录看，是跟着一套博客实战教程（提交信息含 “3.6 / 3.7 / 3.8 / 3.13” 等章节号）推进的，目前停留在**基础框架搭建阶段**，尚未进入博客业务开发。
 - **协作方式**：默认分支 `master`，阶段验收后按当前分支推送到 Gitee 和 GitHub 并分别核验。实际分支、改动和远端状态以 Git 实查为准。
-- **决策管理**：第 8 节列出候选方案。重大选型确认后按需新增 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
+- **决策管理**：第 8 节列出已确认的后续方向。重大选型按需记录在 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
 - **作者标识**：包名 `com.lihewu`，提交者 `lihewu`。
 
 ## 2. 技术栈
@@ -52,30 +52,29 @@ weblog/                                 # git 仓库根
 │   ├── pom.xml                         # 父 POM：统一版本管理、子模块声明
 │   ├── .gitignore                      # 忽略 target/、.idea、.tools 等
 │   ├── .idea/                          # IDEA 配置（未入 git）
-│   ├── .tools/                         # 本地 Maven 3.9.16 + 本地仓库 + test-logback.xml（未入 git）
-│   ├── weblog-logs/                    # 运行日志输出目录（本机）
+│   ├── .tools/                         # 本地 Maven 3.9.16 和缓存（未入 git）
 │   ├── weblog-web/                     # 【入口模块】启动类、配置、控制器、打包
 │   │   ├── pom.xml
-│   │   └── src/main/java/com/lihewu/weblogweb/
+│   │   ├── src/main/java/com/lihewu/weblogweb/
 │   │       ├── WeblogWebApplication.java
 │   │       ├── config/Knife4jConfig.java
 │   │       ├── controller/TestController.java
 │   │       └── model/User.java
-│   │   └── src/main/resources/
-│   │       ├── application.yml          # 默认激活 prod
-│   │       ├── application-dev.yml      # 空文件
-│   │       ├── application-prod.yml     # 日志配置
+│   │   ├── src/main/resources/
+│   │       ├── application.yml          # 应用名 weblog，默认 dev
+│   │       ├── application-dev.yml      # 项目包 DEBUG
+│   │       ├── application-prod.yml     # 文件日志目录
 │   │       └── logback-weblog.xml
-│   │   └── src/test/java/...            # 4 个测试类
+│   │   ├── src/test/resources/application-test.yml
+│   │   └── src/test/java/...            # 7 个测试类
 │   ├── weblog-module-common/           # 【通用模块】工具、异常、响应、AOP、Jackson
 │   │   ├── pom.xml
 │   │   └── src/main/java/com/lihewu/weblogmodulecommon/
 │   │       ├── aspect/{ApiOperationLog, ApiOperationLogAspect}.java
 │   │       ├── config/JacksonConfig.java
 │   │       ├── enums/ResponseCodeEnum.java
-│   │       ├── exception/{BaseExceptionInterface, GlobalExceptionHandler}.java
+│   │       ├── exception/{BaseExceptionInterface, BizException, GlobalExceptionHandler}.java
 │   │       └── utils/{Response, JsonUtil}.java
-│   │   └── src/main/resources/application.properties
 │   └── weblog-module-admin/            # 【管理后台模块】仅有 pom 和空目录，尚无代码
 │       └── pom.xml
 └── weblog-vue3/                        # 前端（Vue3 + Vite 脚手架）
@@ -106,8 +105,15 @@ weblog-web (可启动、打包)
 
 ### 4.3 全局异常处理
 - `BaseExceptionInterface`：统一异常码/信息接口。
-- `ResponseCodeEnum`：实现该接口，目前有 `SYSTEM_ERROR("10000")`、`PARAM_NOT_VALID("10001", "参数错误")`。
-- `GlobalExceptionHandler`（`@RestControllerAdvice`）：目前只捕获 `MethodArgumentNotValidException`，把所有字段校验失败的 message 用 `, ` 拼接，返回 HTTP 400 + 统一 `Response.fail`。
+- `ResponseCodeEnum` 维护错误码、公开消息和默认 HTTP 状态。`BizException` 通过枚举指定业务错误。`GlobalExceptionHandler` 复用 Spring MVC 的状态和协议响应头，用 `Response.fail` 返回错误，响应不包含异常堆栈。
+
+| 错误码 | 含义 | HTTP 状态 |
+|---|---|---|
+| 10000 | 系统错误 | 未知异常为 500，框架指定的其他 5xx 保留 |
+| 10001 | 参数错误，约束消息用逗号和空格拼接 | 400 |
+| 10002 | 请求体缺失、JSON 格式或类型错误 | 400 |
+| 10003 | 其他请求失败 | 保留原状态，如 404、405、415 |
+| 10004 | 通用业务失败 | 400 |
 
 ### 4.4 参数校验示例
 `POST /test`（`TestController#test`）：接收 `@Validated @RequestBody User`，返回 `ResponseEntity<Response<String>>`，成功时 HTTP 200，响应体为 `Response.success("参数没有任何问题")`。`User` 字段规则：
@@ -115,8 +121,7 @@ weblog-web (可启动、打包)
 
 ### 4.5 自定义操作日志切面
 - 注解 `@ApiOperationLog(description = "...")` 标注在方法上。
-- `ApiOperationLogAspect` 环绕通知：生成 `traceId`（UUID）放入 MDC → 打印请求描述/入参/类名/方法名 → 执行 → 打印耗时与出参（JSON）→ `finally` 中清空 MDC。
-- 入参/出参 JSON 由 `JsonUtil` 序列化，当前未做通用脱敏。接入登录等敏感接口前须限制记录字段并验证脱敏。
+- `ApiOperationLogAspect` 复用已有 `traceId` 或生成 UUID。仅记录静态描述、方法名、耗时和异常类型。正常及异常返回均恢复原 TraceId，保留其他 MDC 字段。请求、响应与异常文本不进入操作日志。
 
 ### 4.6 Jackson 日期时间统一格式
 `JacksonConfig` 注册 `JavaTimeModule`，同时应用于 Spring 管理的 `ObjectMapper` 和独立的 `JsonUtil`：
@@ -129,14 +134,16 @@ weblog-web (可启动、打包)
 - 访问入口：`/doc.html`；OpenAPI JSON：`/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`；`knife4j.setting.language: zh_cn`。
 
 ### 4.8 日志
-- `logback-weblog.xml`：按天滚动 + 单文件最大 10MB + 保留 30 天；pattern 带 `[TraceId: %X{traceId}]`。
-- `dev` profile 只输出控制台；`prod` profile 写文件（同时引入了 CONSOLE appender 定义）。
-- 日志级别：root INFO，`com.lihewu` DEBUG。
+- 入口模块统一设置 `spring.application.name=weblog` 和默认环境 `dev`。Spring 测试显式激活 `test`，其配置仅在测试类路径下。两者均只输出控制台。根日志级别 INFO，仅开发环境将 `com.lihewu` 调为 DEBUG。
+- 显式启用 `prod` 时，`logback-weblog.xml` 写入进程工作目录下的 `./weblog-logs/weblog.log`。通过 `WEBLOG_LOG_DIR` 覆盖目录。按天和 10 MB 滚动压缩，保留 30 天，启动时清理过期归档。两种输出都包含 TraceId。
 
 ### 4.9 测试（`weblog-web/src/test`）
 | 测试类 | 覆盖内容 |
 |---|---|
-| `WeblogWebApplicationTests` | 上下文加载、日志打印示例 |
+| `WeblogWebApplicationTests` | 实际测试环境与控制台输出、通过 Spring 代理验证年龄上界 |
+| `ApplicationProfileTests` | 配置隔离、应用名、默认环境、日志目录覆盖 |
+| `ApiOperationLogTests` | 正常和异常路径的敏感信息排除、TraceId 与 MDC 恢复 |
+| `ExceptionHandlingTests` | 非法请求体、业务和未知异常、HTTP 状态与响应头 |
 | `JacksonConfigTests` | Java 8 时间序列化/反序列化格式、null 保留、`JsonUtil` 与 Spring `ObjectMapper` 一致 |
 | `Knife4jIntegrationTests` | `/doc.html` 可访问、分组文档含 `/test` 接口、两个分组均注册 |
 | `TestControllerValidationTests` | 空对象/非法值的校验错误统一返回、合法请求成功返回 |
@@ -155,12 +162,9 @@ weblog-web (可启动、打包)
 
 | 位置 | 现状 | 下一步 |
 |---|---|---|
-| `application.yml` | 实际默认 `prod`，注释写 `dev`，开发配置为空 | 确认默认环境。接入数据源前隔离开发、测试与生产 |
-| `logback-weblog.xml` 和环境配置 | 日志目录硬编码且配置重复 | 改用可配置的相对路径，验证各环境输出 |
-| 操作日志切面 | 完整记录请求与返回值 | 敏感场景仅记录必要元数据，补脱敏测试 |
+| 登录与持久化 | 尚未接入真实鉴权及数据源 | 后续验证过滤器错误响应、日志安全、开发与测试数据库隔离 |
 | `weblog-vue3/src/main.ts` | 全局样式导入被注释 | 确定样式体系后按需引入 |
 | 父 POM | 使用 `${revision}`，Jackson 版本显式覆盖 | 保留现状，若遇构建或兼容问题，先复现再确认调整方案 |
-| common 模块配置 | `application.properties` 声明了模块应用名 | 核实对入口配置的影响后决定是否保留 |
 | Knife4j 与 Spring Boot | 接口文档已有集成测试 | 版本调整时回归验证文档入口和分组 |
 
 2026-12-28 交接时，4 个 Windows 缓存文件和 `tempCodeRunnerFile.ts` 的删除已在原工作区暂存。该清理未随 V1.1 文档提交，不重复删除或擅自提交。具体范围见[交接记录](worklogs/2026-12-28-02-协作规范V1.1.md)。
@@ -171,13 +175,12 @@ weblog-web (可启动、打包)
 - 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。
 - 本地工具和缓存未入库。缺少运行时、依赖或插件时遵守安装确认规则，不自动安装。
 
-## 8. 后续待办建议（按优先级）
+## 8. 已确认的后续方向
 
-以下均为规划，选型和实施顺序以用户确认为准。
+保留 Maven 三模块和现有前端工程。以下能力尚未交付，安装须另行确认。
 
-1. **环境与日志**：确认默认 profile，隔离测试资源，修正日志路径和敏感信息输出。
-2. **前端起步**：引入 vue-router（前台/后台路由）、pinia、axios（统一请求封装 + 对接 `Response` 结构）、UI 组件库；做布局（前台展示 + 管理后台）和登录页；配置 Vite 代理到后端 8080。
-3. **后端基础设施**：接入数据库（MySQL + MyBatis-Plus/MyBatis）、Redis（如需）、统一分页、鉴权（JWT/Sa-Token）、全局异常补充（业务异常 `BizException`、未登录、无权限等）。
-4. **后台模块 `weblog-module-admin`**：搭建文章、分类、标签、友链、评论、用户、站点设置等 CRUD 接口（目前只有 pom，无任何代码）。
-5. **前台博客接口**：文章列表/详情、归档、分类标签页、评论、站点信息等，放在 `weblog-web` 或新拆模块。
-6. **部署**：前端 `dist` 部署 + 后端 jar 部署，日志路径改为相对路径；补充根 README、`.env` 与配置分离。
+1. 前端采用 Vue Router 4、Pinia、Axios、Element Plus 和原生 CSS。浏览器使用同源 `/api`，开发代理移除前缀后转发至后端。实现登录页、后台入口、会话状态和错误处理。
+2. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
+3. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
+
+文章、分类、标签、评论、站点管理、前台内容展示及生产部署留待后续安排。
