@@ -45,6 +45,8 @@
 weblog/                                 # git 仓库根
 ├── AGENTS.md                           # 开发约束与协作规范（AI/协作者必读）
 ├── PROJECT_SUMMARY.md                  # 本文档
+├── docs/                               # 产品设计与架构文档
+│   └── product-design.md               # 个人博客产品与界面设计蓝图（V0.1 草案）
 ├── worklogs/                           # 开发工作日志（生成式软件工程模式）
 │   ├── README.md                       # 日志规范
 │   ├── _TEMPLATE.md                    # 日志模板
@@ -186,4 +188,4 @@ weblog-web (可启动、打包)
 1. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
 2. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
 
-文章、分类、标签、评论、站点管理、前台内容展示及生产部署留待后续安排。
+个人博客产品功能与 Bento 毛玻璃前台界面蓝图（V0.1 草案）已沉淀至 [product-design.md](docs/product-design.md)，待二轮修订确认后按阶段进入具体设计与开发；生产部署留待后续安排。
