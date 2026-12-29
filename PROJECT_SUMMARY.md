@@ -34,9 +34,10 @@
 | TypeScript | ~6.0.0 + `vue-tsc` |
 | Vite | ^8.2.2 + `vite-plugin-vue-devtools` |
 | Node | 要求 `^22.18.0 \|\| >=24.12.0`（本机 v24.15.0 / npm 11.12.1） |
+| 前端应用 | Vue Router 4.6.4、Pinia 3.0.4、Axios 1.23.0、Element Plus 2.14.10、原生 CSS |
 | 其他 | `npm-run-all2`、`@vitejs/plugin-vue`，别名 `@` → `src` |
 
-> 注意：前端目前是 `create-vue` 默认模板，**尚未引入** vue-router、pinia、axios、Element Plus / UI 库等实际开发所需依赖。
+前端启动方式和待联调的认证契约见[前端说明](weblog-vue3/README.md)。
 
 ## 3. 目录结构
 
@@ -77,13 +78,17 @@ weblog/                                 # git 仓库根
 │   │       └── utils/{Response, JsonUtil}.java
 │   └── weblog-module-admin/            # 【管理后台模块】仅有 pom 和空目录，尚无代码
 │       └── pom.xml
-└── weblog-vue3/                        # 前端（Vue3 + Vite 脚手架）
-    ├── package.json / vite.config.ts / tsconfig*.json / index.html
+└── weblog-vue3/                        # Vue 3 管理后台前端
+    ├── package.json / package-lock.json / vite.config.ts / tsconfig*.json / index.html
+    ├── public/weblog.svg               # 站点标识
     ├── src/
-    │   ├── main.ts, App.vue            # 默认模板入口
-    │   └── assets/  components/        # 默认模板示例组件（HelloWorld、TheWelcome 等）
-    ├── dist/                           # 一次模板构建产物（未入 git）
-    └── node_modules/                   # 依赖已安装（未入 git）
+    │   ├── main.ts, App.vue            # 应用入口与双栏布局
+    │   ├── router/  stores/            # 路由守卫与会话状态
+    │   ├── api/                        # 统一请求封装及管理端接口
+    │   ├── views/                      # 登录、后台首页、404
+    │   └── assets/                     # 响应式样式和写作主题插画
+    ├── dist/                           # 构建产物（未入 git）
+    └── node_modules/                   # 依赖（未入 git）
 ```
 
 ## 4. 后端现状（已完成的能力）
@@ -150,20 +155,19 @@ weblog-web (可启动、打包)
 
 > 验证结果按阶段记录在工作日志中。已有 `target/`、`dist/` 或历史报告不能证明当前版本通过。
 
-## 5. 前端现状（仅脚手架）
+## 5. 前端现状
 
-- 由 `npm create vue` 生成的标准模板：`App.vue` 仍是 Vue 默认欢迎页（`HelloWorld` + `TheWelcome` + 图标组件）。
-- `main.ts` 中 `import './assets/main.css'` 被注释掉，且没有挂载路由/状态管理。
-- `index.html` 标题仍是 `Vite App`，`README.md` 仍是模板说明。
-- 已执行过一次 `npm run build`，产物在 `dist/`。
-- 脚本：`npm run dev` / `npm run build`（含 `vue-tsc` 类型检查）/ `npm run preview`。
+- `/` 暂时进入登录页，`/admin` 指向受保护的 `/admin/dashboard`。登录页为 `/admin/login`。各页面懒加载，设置独立标题，未知地址显示 404。
+- 使用 Element Plus 按需引入按钮，桌面双栏、移动单栏，提供必填校验、密码显隐、回车提交、防重和错误反馈。
+- Pinia 区分待初始化、已登录与未登录。刷新后向后端请求当前用户，恢复失败时不展示受保护内容。仅保留内存状态。浏览器不自行持久化密码、会话标识或登录标记。
+- Axios 通过同源 `/api/` 调用服务，Vite 开发代理移除 `/api` 后发往本机 8080。分别处理 HTTP、业务、网络、超时及响应格式异常。写操作前获取 CSRF 令牌。
+- 真实认证接口尚未提供，后台用户信息展示、登录成功、会话恢复与退出仍需阶段 C 联调。当前没有模拟账号。
 
 ## 6. 已知问题与待确认项
 
 | 位置 | 现状 | 下一步 |
 |---|---|---|
 | 登录与持久化 | 尚未接入真实鉴权及数据源 | 后续验证过滤器错误响应、日志安全、开发与测试数据库隔离 |
-| `weblog-vue3/src/main.ts` | 全局样式导入被注释 | 确定样式体系后按需引入 |
 | 父 POM | 使用 `${revision}`，Jackson 版本显式覆盖 | 保留现状，若遇构建或兼容问题，先复现再确认调整方案 |
 | Knife4j 与 Spring Boot | 接口文档已有集成测试 | 版本调整时回归验证文档入口和分组 |
 
@@ -179,8 +183,7 @@ weblog-web (可启动、打包)
 
 保留 Maven 三模块和现有前端工程。以下能力尚未交付，安装须另行确认。
 
-1. 前端采用 Vue Router 4、Pinia、Axios、Element Plus 和原生 CSS。浏览器使用同源 `/api`，开发代理移除前缀后转发至后端。实现登录页、后台入口、会话状态和错误处理。
-2. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
-3. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
+1. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
+2. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
 
 文章、分类、标签、评论、站点管理、前台内容展示及生产部署留待后续安排。

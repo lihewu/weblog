@@ -1,42 +1,39 @@
-# weblog-vue3
+# Weblog 前端
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3、TypeScript、Vite 8、Vue Router 4、Pinia、Axios、Element Plus 和原生 CSS。使用 npm 及仓库锁文件，Node 版本要求见 [package.json](package.json)。缺少依赖时按[项目规范](../AGENTS.md)确认后安装。
 
-## Recommended IDE Setup
+## 开发与验证
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+在本目录使用已有依赖运行以下命令。
 
-## Recommended Browser Setup
+- `npm run dev` 启动 Vite，按终端输出的本机地址访问 `/admin/login`。
+- `npm run type-check` 单独执行类型检查。
+- `npm run build` 同时运行类型检查与生产构建，输出到 `dist/`。
+- `npm run preview` 仅预览构建产物。开发代理只在 dev 模式生效。
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+PowerShell 可用 `npm.cmd`。需要 Vue DevTools 时，在启动开发服务器前将当前进程的 `WEBLOG_DEVTOOLS` 设为 `true`。仅在本机调试时启用。
 
-## Type Support for `.vue` Imports in TS
+## 路由与会话
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+| 地址 | 行为 |
+|---|---|
+| `/` | 公开博客首页开发前暂时进入登录页 |
+| `/admin` | 转到受保护的后台首页 |
+| `/admin/login` | 登录表单，已登录用户转到后台首页 |
+| `/admin/dashboard` | 显示服务端返回的用户信息和退出入口 |
+| 其他地址 | 404 页面 |
 
-## Customize configuration
+页面刷新后，路由守卫等待用户信息。只有服务端确认用户身份才显示后台内容。会话保存在内存中，浏览器负责管理服务端 Cookie。前端固定回到后台首页，不使用外部回跳地址。后端仍须独立鉴权。
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## 认证接口约定（待阶段 C 联调）
 
-## Project Setup
+开发服务器将同源 `/api/` 请求移除 `/api` 后发往 `http://127.0.0.1:8080`。后端启动方式见[项目规范第 3.2 节](../AGENTS.md)。统一响应含 `success`、`data`、`errorCode`、`message`，前端同时检查 HTTP 状态和业务结果。
 
-```sh
-npm install
-```
+| 浏览器请求 | 用途 |
+|---|---|
+| `GET /api/admin/user/info` | 读取 `id`、`username` 和 `nickname`，401 表示未登录 |
+| `GET /api/admin/csrf` | 写操作前获取 `token`、`headerName`，当前接受 `X-CSRF-TOKEN` 或 `X-XSRF-TOKEN` |
+| `POST /api/admin/login` | JSON 提交 `username` 和 `password`，成功后读取同一用户结构 |
+| `POST /api/admin/logout` | 服务端注销会话，成功后清除前端状态 |
 
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
-```
+阶段 B 尚无真实认证服务。此时请求可能返回 404 或代理错误，不能通过登录进入后台。不得用本地登录标记或虚构用户代替联调。上线前还需配置同源 API 转发、前端历史路由回退和生产访问控制。

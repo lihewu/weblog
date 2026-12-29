@@ -1,0 +1,64 @@
+import axios from 'axios'
+
+type Failure = 'http' | 'business' | 'network' | 'timeout' | 'invalid'
+
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  message: string | null
+  errorCode: string | null
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly kind: Failure,
+    message: string,
+    readonly status?: number,
+    readonly code?: string | null,
+  ) {
+    super(message)
+  }
+}
+
+export function errorText(error: unknown) {
+  return error instanceof ApiError ? error.message : '请求未完成，请稍后重试'
+}
+
+const http = axios.create({ baseURL: '/api', timeout: 10000, allowAbsoluteUrls: false })
+
+function httpMessage(status: number) {
+  switch (status) {
+    case 400: return '请求参数有误，请检查后重试'
+    case 401: return '登录已失效，请重新登录'
+    case 403: return '请求未获授权，请刷新后重试'
+    case 429: return '操作过于频繁，请稍后再试'
+    default: return '服务暂时不可用，请稍后重试'
+  }
+}
+
+export async function request<T>(
+  url: string,
+  options: { method?: 'GET' | 'POST'; data?: unknown; headers?: Record<string, string> } = {},
+): Promise<T> {
+  try {
+    const { data, status } = await http.request<ApiResponse<T>>({ url, ...options })
+    if (typeof data?.success !== 'boolean') {
+      throw new ApiError('invalid', '服务响应格式异常，请稍后重试', status)
+    }
+    if (!data.success) {
+      throw new ApiError('business', '请求未成功，请稍后重试', status, data.errorCode)
+    }
+    return data.data
+  } catch (error) {
+    // 不向页面或日志传递包含请求体和请求头的 AxiosError。
+    if (!axios.isAxiosError(error)) throw error
+    if (error.response) {
+      const { status, data } = error.response
+      throw new ApiError('http', httpMessage(status), status, data?.errorCode)
+    }
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      throw new ApiError('timeout', '请求超时，请稍后重试')
+    }
+    throw new ApiError('network', '无法连接服务，请检查网络后重试')
+  }
+}
