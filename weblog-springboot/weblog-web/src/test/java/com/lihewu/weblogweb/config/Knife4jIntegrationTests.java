@@ -2,8 +2,8 @@ package com.lihewu.weblogweb.config;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,6 +34,14 @@ class Knife4jIntegrationTests {
                 .andExpect(jsonPath("$.paths['/test'].post").exists())
                 .andExpect(jsonPath("$.paths['/test'].post.tags").value(hasItems("测试接口")))
                 .andExpect(jsonPath("$.paths['/test'].post.summary").value("测试接口"));
+    }
+
+    @Test
+    void adminDocumentationExcludesWebTestEndpoint() throws Exception {
+        mockMvc.perform(get("/v3/api-docs/weblog-admin"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Weblog 接口文档"))
+                .andExpect(jsonPath("$.paths['/test']").doesNotHaveJsonPath());
     }
 
     @Test

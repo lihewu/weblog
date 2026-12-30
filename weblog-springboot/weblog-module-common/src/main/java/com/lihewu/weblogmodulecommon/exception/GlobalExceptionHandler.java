@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.stream.Collectors;
@@ -35,10 +35,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // 由 Spring MVC 决定协议状态及 Allow 等响应头，仅统一响应体。
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
-                                                              HttpStatus status, WebRequest request) {
+                                                              HttpStatusCode status, WebRequest request) {
         Response<Void> error;
-        if (ex instanceof BindException) {
-            error = validationError((BindException) ex);
+        if (ex instanceof BindException binding) {
+            error = validationError(binding);
         } else if (ex instanceof HttpMessageNotReadableException) {
             error = failure(INVALID_BODY);
         } else {
@@ -58,11 +58,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 : Response.fail(PARAM_NOT_VALID.getErrorCode(), messages);
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Response<Void>> handleStatus(ResponseStatusException ex) {
-        return ResponseEntity.status(ex.getStatus()).body(statusError(ex.getStatus(), ex));
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Response<Void>> handleUnexpected(Exception ex) {
         ResponseStatus declared = AnnotatedElementUtils.findMergedAnnotation(ex.getClass(), ResponseStatus.class);
@@ -70,12 +65,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).body(statusError(status, ex));
     }
 
-    private Response<Void> statusError(HttpStatus status, Exception ex) {
+    private Response<Void> statusError(HttpStatusCode status, Exception ex) {
         if (status.is5xxServerError()) {
             log.error("请求处理失败，异常类型={}", ex.getClass().getName());
             return failure(SYSTEM_ERROR);
         }
-        return failure(status == HttpStatus.BAD_REQUEST ? PARAM_NOT_VALID : REQUEST_FAILED);
+        return failure(status.isSameCodeAs(HttpStatus.BAD_REQUEST) ? PARAM_NOT_VALID : REQUEST_FAILED);
     }
 
     private Response<Void> failure(ResponseCodeEnum code) {

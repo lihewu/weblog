@@ -2,7 +2,7 @@ package com.lihewu.weblogweb.model;
 
 import lombok.Data;
 
-import javax.validation.constraints.*;
+import jakarta.validation.constraints.*;
 
 /**
  * @description: model

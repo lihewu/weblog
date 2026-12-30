@@ -1,4 +1,4 @@
-# Weblog 项目开发与协作规范 V1.1
+# Weblog 项目开发与协作规范 V1.2
 
 适用于本仓库全部代码与文档。Weblog 是前后端分离的个人博客，后端为 Spring Boot 多模块工程，前端使用 Vue 3、TypeScript 和 Vite。
 
@@ -46,7 +46,7 @@
 
 ### 3.2 本机常用命令
 
-Windows PowerShell，分别在对应子目录运行。本机 JDK 17，Java 编译目标 1.8，Node 版本要求见 [package.json](weblog-vue3/package.json)。`.tools/` 和 `node_modules/` 未入库，缺失时遵守第 2 节。
+Windows PowerShell，分别在对应子目录运行。后端使用 JDK 17 和 Java 17 编译目标，Node 版本要求见 [package.json](weblog-vue3/package.json)。`.tools/` 和 `node_modules/` 未入库，缺失时遵守第 2 节。
 
 后端 `weblog-springboot/` 使用已有缓存。默认环境为 `dev`，Spring 测试显式使用 `@ActiveProfiles("test")`。运行前排除外部 profile 和日志配置覆盖，确认环境与生产资源隔离。首次移除旧资源后用 `clean test` 清理残留的编译产物。
 
@@ -55,7 +55,7 @@ $repository = (Resolve-Path .tools/maven-repository).Path
 .\.tools\apache-maven-3.9.16\bin\mvn.cmd -o "-Dmaven.repo.local=$repository" test
 ```
 
-打包可将末尾的 `test` 换为 `package`。从 `weblog-web/target/` 选择本次生成的可执行 JAR，用 `java -jar <实际文件路径> --spring.profiles.active=dev` 启动。接口文档入口为 `http://localhost:8080/doc.html`。
+全量测试并打包可将末尾的 `test` 换为 `clean package`。从 `weblog-web/target/` 选择本次生成的可执行 JAR，用 `java -jar <实际文件路径> --spring.profiles.active=dev --server.address=127.0.0.1` 启动。访问 `http://127.0.0.1:8080/doc.html`，从左上角分组切换至 `weblog-web` 查看 `POST /test`。涉及文档组件升级时，用浏览器检查资源、中文界面和两个分组。
 
 前端 `weblog-vue3/`，按需执行 `npm run dev`、`npm run type-check`、`npm run build`。PowerShell 如限制脚本执行，可使用 `npm.cmd`。
 
@@ -63,10 +63,11 @@ $repository = (Resolve-Path .tools/maven-repository).Path
 
 ### 4.1 后端
 
-- 使用 Java 8 兼容语法和 API。模块坐标统一为 `com.lihewu`，子模块优先继承父 POM 的 `groupId`。包前缀为 `com.lihewu.weblogweb`、`com.lihewu.weblogmodulecommon`、`com.lihewu.weblogmoduleadmin`。
+- 使用 Java 17 语法和 API。父工程设置 `java.version=17`，由 Spring Boot 父 POM 设置编译器 `release`。模块坐标统一为 `com.lihewu`，子模块优先继承父 POM 的 `groupId`。包前缀为 `com.lihewu.weblogweb`、`com.lihewu.weblogmodulecommon`、`com.lihewu.weblogmoduleadmin`。
 - JSON 接口响应体统一为 `Response<T>`，可用 `ResponseEntity<Response<T>>` 控制 HTTP 状态。异常码集中在 `ResponseCodeEnum`。业务异常由 `GlobalExceptionHandler` 统一映射，新增异常时检查已有处理器能否覆盖，必要时补齐处理和测试。禁止在各 Controller 重复拼装错误响应。
-- Controller 加 `@Tag`，方法加 `@Operation`。请求使用 `@Validated` 与 JSR-303 校验，错误信息用中文。时间类型用 `java.time`，格式化交给 `JacksonConfig`。
-- 按环境配置 `application-{profile}.yml`。父 POM 统一管理依赖版本，子模块不重复声明，不擅自覆盖 Spring Boot 管理版本。测试放在 `weblog-web/src/test`。
+- Controller 加 `@Tag`，方法加 `@Operation`。请求使用 `@Validated` 与 Jakarta Validation（`jakarta.validation`）校验，错误信息用中文。时间类型用 `java.time`，格式化交给 `JacksonConfig`。
+- 使用 Jackson 3 的 `tools.jackson` 数据绑定和核心 API，注解仍用 `com.fasterxml.jackson.annotation`。保持接口与 `JsonUtil` 的日期规则一致。升级时核对可执行 JAR 内的实际版本及时间读写结果。
+- 按环境配置 `application-{profile}.yml`。优先使用 Spring Boot BOM，未托管的版本由父 POM 统一管理，子模块不重复声明，不擅自覆盖 Spring Boot 管理版本。测试放在 `weblog-web/src/test`。
 
 ### 4.2 前端
 

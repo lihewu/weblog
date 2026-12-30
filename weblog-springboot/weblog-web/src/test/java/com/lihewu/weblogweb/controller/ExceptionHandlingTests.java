@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -74,8 +75,27 @@ class ExceptionHandlingTests {
                 .andExpect(jsonPath("$.success").value(false));
     }
 
+    @Test
+    void springErrorResponseKeepsHeadersButHidesProblemDetails() throws Exception {
+        mvc.perform(get("/limited"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("10003"))
+                .andExpect(jsonPath("$.message").value("请求失败"))
+                .andExpect(content().string(not(containsString("private-marker"))));
+    }
+
     @RestController
     class FailureController {
+        @GetMapping("/limited")
+        public void limited() {
+            ErrorResponseException failure = new ErrorResponseException(HttpStatus.TOO_MANY_REQUESTS);
+            failure.getHeaders().set("Retry-After", "60");
+            failure.setDetail("private-marker");
+            throw failure;
+        }
+
         @GetMapping("/business")
         public void business() {
             throw new BizException(ResponseCodeEnum.BUSINESS_ERROR);

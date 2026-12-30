@@ -1,6 +1,6 @@
 # Weblog 项目整理汇总
 
-> 更新于 2026-12-30。协作流程见 [AGENTS.md V1.1](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
+> 更新于 2026-12-30。协作流程见 [AGENTS.md V1.2](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
 
 ## 1. 项目概览
 
@@ -16,16 +16,16 @@
 ### 后端
 | 项 | 版本 / 说明 |
 |---|---|
-| Spring Boot | 2.6.3（父 POM 继承 `spring-boot-starter-parent`） |
-| Java | POM 目标版本 1.8（本机已装 JDK 17.0.12） |
+| Spring Boot | 4.2.1，继承 `spring-boot-starter-parent` 及其 BOM。Spring MVC 7.1.1、Tomcat 11.0.30 |
+| Java | JDK 17，编译目标 17（字节码主版本 61），本机 17.0.12 |
 | Maven | 3.9.16（随项目放在 `weblog-springboot/.tools/`，未入 git） |
-| 接口文档 | Knife4j 4.4.0（`knife4j-openapi3-spring-boot-starter`，基于 OpenAPI 3） |
-| JSON | Jackson core、databind 显式覆盖为 2.15.2，实际打包的 annotations、datatype-jsr310 等仍为 2.13.1 |
-| AOP | `spring-boot-starter-aop`，用于自定义操作日志切面 |
-| 参数校验 | `spring-boot-starter-validation` |
-| 工具库 | Lombok 1.18.28、Guava 31.1-jre、commons-lang3 3.12.0 |
+| 接口文档 | Knife4j 5.0.0（`knife4j-openapi3-boot4-spring-boot-starter`），springdoc 3.3.0 |
+| JSON | Jackson 3.1.9（core、databind、YAML），配套 annotations 2.21，均由 BOM 管理 |
+| AOP | `spring-boot-starter-aspectj`，用于自定义操作日志切面 |
+| 参数校验 | Jakarta Validation 3.1.1、Hibernate Validator 9.1.6.Final |
+| 编译辅助 | Lombok 1.18.48，不打入可执行 JAR |
 | 其他 | `spring-boot-starter-actuator`（weblog-web） |
-| 仓库源 | Maven 阿里云公共仓库 |
+| 仓库源 | Maven Central、阿里云公共仓库 |
 
 ### 前端
 | 项 | 版本 / 说明 |
@@ -104,7 +104,7 @@ weblog/                                 # git 仓库根
 
 ### 4.1 模块关系
 
-父工程坐标为 `com.lihewu:weblog-springboot`。2026-12-30 核对 [weblog-web/pom.xml](weblog-springboot/weblog-web/pom.xml)，Git 基线 `b4e5248` 中入口模块的独立 `groupId` 仍为 `com.quanxiaoha`。原工作区已有未暂存修改，使入口模块继承父工程的 `com.lihewu`。两种状态均通过本次离线打包和 27 项测试。切换工作区时需核对实际版本。
+父工程坐标为 `com.lihewu:weblog-springboot`。[入口模块](weblog-springboot/weblog-web/pom.xml)在 Git 中仍显式声明 `com.quanxiaoha`。原工作区有一行未暂存删除，使其继承父工程的 `com.lihewu`。两种状态均通过迁移后的离线打包和 32 项测试。该坐标清理留待单独处理。
 
 ```
 weblog-web (可启动、打包)
@@ -138,14 +138,14 @@ weblog-web (可启动、打包)
 - `ApiOperationLogAspect` 复用已有 `traceId` 或生成 UUID。仅记录静态描述、方法名、耗时和异常类型。正常及异常返回均恢复原 TraceId，保留其他 MDC 字段。请求、响应与异常文本不进入操作日志。
 
 ### 4.6 Jackson 日期时间统一格式
-`JacksonConfig` 注册 `JavaTimeModule`，同时应用于 Spring 管理的 `ObjectMapper` 和独立的 `JsonUtil`：
+`JacksonConfig` 通过 `JsonMapperBuilderCustomizer` 配置 Jackson 3 内置的时间类型支持。`JsonUtil` 复用同一配置，序列化失败时返回 JSON 文本 `null`，避免泄露原对象内容。保留空值和 `Instant` 的 ISO 格式，本地时间精确到秒。
 - `LocalDateTime`：`yyyy-MM-dd HH:mm:ss`
 - `LocalDate`：`yyyy-MM-dd`
 - `LocalTime`：`HH:mm:ss`
 
 ### 4.7 接口文档（Knife4j）
 - `Knife4jConfig`：文档标题“Weblog 接口文档”，两个分组 `weblog-web`（扫描 `com.lihewu.weblogweb.controller`）与 `weblog-admin`（扫描 `com.lihewu.weblogmoduleadmin.controller`，当前该包不存在，分组为空）。
-- 访问入口：`/doc.html`；OpenAPI JSON：`/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`；`knife4j.setting.language: zh_cn`。
+- 由 `weblog-web` 统一装配。访问 `/doc.html`，在中文界面左上角选择 `weblog-web` 查看测试接口。首次打开可能显示空的管理组。分组发现地址为 `/v3/api-docs/swagger-config`，对应 `/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`。
 
 ### 4.8 日志
 - 入口模块统一设置 `spring.application.name=weblog` 和默认环境 `dev`。Spring 测试显式激活 `test`，其配置仅在测试类路径下。两者均只输出控制台。根日志级别 INFO，仅开发环境将 `com.lihewu` 调为 DEBUG。
@@ -157,9 +157,9 @@ weblog-web (可启动、打包)
 | `WeblogWebApplicationTests` | 实际测试环境与控制台输出、通过 Spring 代理验证年龄上界 |
 | `ApplicationProfileTests` | 配置隔离、应用名、默认环境、日志目录覆盖 |
 | `ApiOperationLogTests` | 正常和异常路径的敏感信息排除、TraceId 与 MDC 恢复 |
-| `ExceptionHandlingTests` | 非法请求体、业务和未知异常、HTTP 状态与响应头 |
-| `JacksonConfigTests` | Java 8 时间序列化/反序列化格式、null 保留、`JsonUtil` 与 Spring `ObjectMapper` 一致 |
-| `Knife4jIntegrationTests` | `/doc.html` 可访问、分组文档含 `/test` 接口、两个分组均注册 |
+| `ExceptionHandlingTests` | 非法请求体、业务和未知异常、HTTP 状态、Allow 与 Retry-After 响应头、框架错误详情脱敏 |
+| `JacksonConfigTests` | 时间读写、精度、非法日期、空值、独立映射器一致性和失败脱敏 |
+| `Knife4jIntegrationTests` | `/doc.html` 可访问、两个分组均注册、仅公开组含 `/test` |
 | `TestControllerValidationTests` | 空对象/非法值的校验错误统一返回、合法请求成功返回 |
 
 > 验证结果按阶段记录在工作日志中。已有 `target/`、`dist/` 或历史报告不能证明当前版本通过。
@@ -180,23 +180,23 @@ weblog-web (可启动、打包)
 | 位置 | 现状 | 下一步 |
 |---|---|---|
 | 登录与持久化 | 尚未接入真实鉴权及数据源 | 后续验证过滤器错误响应、日志安全、开发与测试数据库隔离 |
-| 父 POM | 使用 `${revision}`，Jackson 模块混合使用两个版本 | 迁移时统一由 BOM 管理，回归时间格式和错误响应 |
-| Knife4j 与 Spring Boot | 已完成[迁移评估](docs/spring-boot-migration-assessment.md)，尚未更改版本 | 先确认依赖方案与安装，再实测入口页面、资源和分组 |
+| 接口文档 | 开发环境可访问文档和分组 JSON | 部署前单独确认生产环境的文档访问策略 |
+| JDK | 保留现有 17.0.12 | 部署前复核受支持的安全补丁，升级按安装规则另行确认 |
 
 2026-12-28 交接时，4 个 Windows 缓存文件和 `tempCodeRunnerFile.ts` 的删除已在原工作区暂存。该清理未随 V1.1 文档提交，不重复删除或擅自提交。具体范围见[交接记录](worklogs/2026-12-28-02-协作规范V1.1.md)。
 
 ## 7. 本地运行方式
 
 - Windows 可双击根目录 [start-frontend.cmd](start-frontend.cmd)，使用已有依赖启动前端并打开默认浏览器。优先使用 `http://127.0.0.1:5182/`，实际端口以服务窗口为准。保留该窗口，按 Ctrl+C 停止。复用与排查见[启动说明](README.md)。
-- 在 `weblog-springboot/` 内按 [AGENTS.md](AGENTS.md) 第 3.2 节运行 Maven 离线测试、打包或启动。开发时显式指定已核对的非生产环境。启动后检查 `http://localhost:8080/doc.html` 与 `POST /test`。
+- 在 `weblog-springboot/` 内按 [AGENTS.md](AGENTS.md) 第 3.2 节运行 Maven 离线测试、打包或启动。开发时显式指定已核对的非生产环境。启动后检查 `http://127.0.0.1:8080/doc.html` 与 `POST /test`。
 - 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。执行 `node --test tests/journal.test.mjs` 回归公开文章、外观设置及日历逻辑。
 - 本地工具和缓存未入库。缺少运行时、依赖或插件时遵守安装确认规则，不自动安装。
 
 ## 8. 已确认的后续方向
 
-保留 Maven 三模块和现有前端工程。阶段 0 已完成评估，实际升级及安装须另行确认。
+保留 Maven 三模块和现有前端工程。阶段 0 已完成[迁移评估](docs/spring-boot-migration-assessment.md)和[后端框架迁移](worklogs/2026-12-30-05-SpringBoot框架迁移.md)。公开前台视觉与交互暂时冻结。
 
-1. 保留 JDK 17 并在迁移时调整编译目标。[评估报告](docs/spring-boot-migration-assessment.md)建议以 Spring Boot 4.2.1 和 Knife4j 5.0.0 为验证目标，具体版本待确认。改用 4.1.x 或替换 Knife4j 需额外确认。
-2. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
+1. 下一步独立建设 MySQL 8.4 LTS 和 MyBatis-Plus 持久化层。开发与测试分库分账号，先验证建表、映射、事务与回滚。所有安装另行确认。
+2. 持久化验收后，再通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。
