@@ -30,6 +30,7 @@ a { color: var(--blue); text-underline-offset: 4px; }
 }
 
 .brand {
+  text-decoration: none;
   position: absolute;
   top: clamp(25px, 5vh, 58px);
   left: 7%;
@@ -69,14 +70,14 @@ a { color: var(--blue); text-underline-offset: 4px; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
-h1 { font-size: 34px; line-height: 1.4; letter-spacing: .03em; }
+.page h1 { font-size: 34px; line-height: 1.4; letter-spacing: .03em; }
 .intro {
   margin: 10px 0 40px;
   color: var(--muted);
   font-size: 16px;
 }
 .field { margin-bottom: 25px; }
-label {
+.page label {
   display: inline-block;
   font-size: 15px;
   font-weight: 600;
@@ -109,7 +110,7 @@ label {
   stroke-linejoin: round;
   stroke-width: 1.7;
 }
-input {
+.page input {
   padding: 0;
   border: none;
   color: #172540;
@@ -119,9 +120,9 @@ input {
   flex: 1;
   height: 100%;
 }
-input:focus-visible { outline: none; }
-input::placeholder { color: #8997ac; font-size: 15px; }
-input::-ms-reveal { display: none; }
+.page input:focus-visible { outline: none; }
+.page input::placeholder { color: #8997ac; font-size: 15px; }
+.page input::-ms-reveal { display: none; }
 .eye {
   display: grid;
   place-items: center;
@@ -152,7 +153,7 @@ input::-ms-reveal { display: none; }
 .action span { gap: 10px; }
 .action span svg { stroke-width: 2; }
 .error:not(:empty) { font-size: 14px; color: #b42a35; margin-top: 8px; }
-.feedback, .notice, footer { text-align: center; }
+.feedback, .notice, .page footer { text-align: center; }
 .notice {
   margin-top: 26px;
   display: flex;
@@ -163,7 +164,7 @@ input::-ms-reveal { display: none; }
   color: var(--muted);
 }
 .notice svg { width: 16px; height: 16px; }
-footer {
+.page footer {
   position: absolute;
   bottom: 30px;
   color: #74839b;
@@ -196,7 +197,7 @@ footer {
   .brand img { width: 33px; height: 33px; }
   .motto { display: none; }
   .panel { padding: clamp(24px, 5vh, 42px) 7vw 82px; }
-  h1 { font-size: 29px; }
+  .page h1 { font-size: 29px; }
   .intro { margin-bottom: 30px; font-size: 15px; }
-  footer { bottom: 22px; }
+  .page footer { bottom: 22px; }
 }

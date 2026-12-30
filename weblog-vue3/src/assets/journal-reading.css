@@ -1,0 +1,64 @@
+.journal .index-page { width: min(940px, 100%); padding: 32px 40px; margin-inline: auto; }
+.journal .index-page h1 { font-size: 26px; }
+.filters { padding-block: 23px; border-bottom: 1px solid var(--line); }
+.filters .choices { margin-bottom: 12px; flex-wrap: wrap; }
+.filters .choices a { padding: 5px 14px; border-radius: 18px; font-weight: 600; }
+.filters .choices .chosen { background: var(--accent); color: var(--paper); }
+.filters .choices a:hover:not(.chosen) { color: var(--accent); background: var(--tint); }
+.journal .archive-page, .journal .about-page { width: min(760px, 100%); }
+.archive-page section { margin-top: 32px; }
+.archive-page section h2 { color: var(--accent); }
+.archive-page section a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 22px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  font-weight: 600;
+}
+.archive-page :is(time, a .journal-icon) { color: var(--hint); font-weight: 400; font-size: 14px; }
+.archive-page section a:hover { color: var(--accent); }
+.about-page img { border-radius: 50%; margin-bottom: 12px; }
+.about-page p { font-size: 17px; line-height: 2; margin: 18px 0; }
+.journal .about-page a { color: var(--accent); }
+.about-page > a { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+
+.reader .prose { padding: clamp(24px, 4vw, 54px); min-width: 0; overflow-wrap: anywhere; }
+.prose h1 { font-size: clamp(24px, 2.4vw, 37px); margin: 13px 0; }
+.prose .lede { font-size: 17px; margin: 26px 0; padding: 16px 20px; background: var(--tint); border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; color: var(--soft); }
+.prose section h2 { font-size: 23px; margin: 32px 0 12px; }
+.prose p { font-size: 17px; line-height: 2; margin: 14px 0; }
+.snippet { position: relative; background: #192a3a; border-radius: 14px; color: #e7f8ff; margin: 20px 0; }
+.snippet pre { padding: 46px 20px 21px; overflow: auto; font: 14px/1.8 Consolas, monospace; }
+.snippet button, .snippet span { position: absolute; top: 10px; font-size: 13px; color: #addad7; }
+.snippet button { right: 14px; }
+.snippet span { left: 20px; }
+.prose .tag-cloud { margin-top: 32px; }
+.adjacent { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 20px; display: flex; gap: 20px; }
+.adjacent a { flex: 1; font-weight: 600; }
+.adjacent a:hover, .outline .back-top:hover { color: var(--accent); }
+.adjacent small { display: block; color: var(--hint); font-weight: 400; margin-bottom: 5px; }
+.adjacent a + a { text-align: right; }
+.reader .outline { position: sticky; top: 116px; overflow: auto; max-height: calc(100svh - 140px); }
+.outline img { display: block; width: 100%; aspect-ratio: 2.1; object-fit: cover; object-position: 70% 50%; }
+.outline nav { padding: 23px; }
+.outline nav h2 { margin-bottom: 15px; }
+.outline nav a { display: block; padding: 7px 12px; color: var(--soft); font-size: 14px; border-left: 2px solid var(--line); }
+.outline nav a:hover, .outline nav [aria-current="location"] { border-color: var(--accent); color: var(--accent); background: var(--tint); }
+.outline .back-top { border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 6px; padding-block: 13px; color: var(--soft); }
+@media (max-width: 900px) {
+  .reader .outline { position: static; max-height: none; }
+  .outline :is(img, nav) { display: none; }
+  .outline .back-top { border: none; }
+}
+@media (max-width: 760px) {
+  .journal .index-page, .reader .prose { padding: 20px 17px; }
+  .journal .index-page h1 { font-size: 22px; }
+  .prose section h2 { font-size: 20px; }
+  .prose :is(p, .lede), .about-page p { font-size: 16px; }
+  .archive-page section a { gap: 12px; font-size: 15px; }
+  .adjacent { display: grid; }
+  .adjacent a + a { text-align: left; }
+}

@@ -6,27 +6,59 @@ let loginNotice = ''
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, _from, saved) {
+    if (saved) return saved
+    if (to.hash && /^#[a-z][\w-]*$/.test(to.hash) && document.getElementById(to.hash.slice(1))) {
+      return { el: to.hash, top: 108, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }
+    }
+    return { top: 0 }
+  },
   routes: [
-    { path: '/', redirect: { name: 'login' } },
-    { path: '/admin', redirect: { name: 'dashboard' } },
     {
-      path: '/admin/login',
-      name: 'login',
-      component: () => import('@/views/LoginView.vue'),
-      meta: { title: '管理员登录' },
-      props: () => ({ initialNotice: loginNotice }),
+      path: '/',
+      component: () => import('@/layouts/JournalLayout.vue'),
+      children: [
+        {
+          path: '', name: 'home', meta: { title: '黎鹤舞的博客' },
+          component: () => import('@/views/HomeView.vue'),
+        },
+        {
+          path: 'articles', name: 'articles', meta: { title: '全部文章' },
+          component: () => import('@/views/ArticlesView.vue'),
+        },
+        {
+          path: 'articles/:slug', name: 'article', meta: { title: '阅读文章' },
+          component: () => import('@/views/ArticleView.vue'),
+        },
+        {
+          path: 'archives', name: 'archives', meta: { title: '归档' },
+          component: () => import('@/views/ArchivesView.vue'),
+        },
+        {
+          path: 'about', name: 'about', meta: { title: '关于' },
+          component: () => import('@/views/AboutView.vue'),
+        },
+        {
+          path: ':pathMatch(.*)*', name: 'not-found', meta: { title: '页面未找到' },
+          component: () => import('@/views/NotFoundView.vue'),
+        },
+      ],
     },
     {
-      path: '/admin/dashboard',
-      name: 'dashboard',
-      component: () => import('@/views/DashboardView.vue'),
-      meta: { title: '管理后台', requiresAuth: true },
-    },
-    {
-      path: '/:pathMatch(.*)*',
-      name: 'not-found',
-      component: () => import('@/views/NotFoundView.vue'),
-      meta: { title: '页面未找到' },
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      children: [
+        { path: '', redirect: { name: 'dashboard' } },
+        {
+          path: 'login', name: 'login', meta: { title: '管理员登录' },
+          component: () => import('@/views/LoginView.vue'),
+          props: () => ({ initialNotice: loginNotice }),
+        },
+        {
+          path: 'dashboard', name: 'dashboard', meta: { title: '管理后台', requiresAuth: true },
+          component: () => import('@/views/DashboardView.vue'),
+        },
+      ],
     },
   ],
 })
@@ -49,7 +81,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to, _from, failure) => {
-  if (!failure) document.title = `${to.meta.title} · Weblog`
+  if (!failure && to.name !== 'article') document.title = `${to.meta.title} · Weblog`
 })
 
 export default router

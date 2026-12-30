@@ -6,7 +6,7 @@
 
 - **定位**：前后端分离的个人博客 / 个人网站（`pom.xml` 中的描述为“前后端分离博客 Weblog By 黎鹤舞”）。
 - **架构**：后端 Spring Boot 多模块 Maven 工程（`weblog-springboot`）+ 前端 Vue 3 + TypeScript + Vite 工程（`weblog-vue3`）。
-- **代码来源**：按 git 提交记录看，是跟着一套博客实战教程（提交信息含 “3.6 / 3.7 / 3.8 / 3.13” 等章节号）推进的，目前停留在**基础框架搭建阶段**，尚未进入博客业务开发。
+- **当前进度**　后端提供通用框架与测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。真实鉴权、数据库与在线写作仍待接入。
 - **协作方式**：默认分支 `master`，阶段验收后按当前分支推送到 Gitee 和 GitHub 并分别核验。实际分支、改动和远端状态以 Git 实查为准。
 - **决策管理**：第 8 节列出已确认的后续方向。重大选型按需记录在 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
 - **作者标识**：包名 `com.lihewu`，提交者 `lihewu`。
@@ -80,15 +80,18 @@ weblog/                                 # git 仓库根
 │   │       └── utils/{Response, JsonUtil}.java
 │   └── weblog-module-admin/            # 【管理后台模块】仅有 pom 和空目录，尚无代码
 │       └── pom.xml
-└── weblog-vue3/                        # Vue 3 管理后台前端
+└── weblog-vue3/                        # Vue 3 公开博客和管理后台
     ├── package.json / package-lock.json / vite.config.ts / tsconfig*.json / index.html
     ├── public/weblog.svg               # 站点标识
     ├── src/
-    │   ├── main.ts, App.vue            # 应用入口与双栏布局
-    │   ├── router/  stores/            # 路由守卫与会话状态
+    │   ├── main.ts, App.vue            # 应用入口与路由出口
+    │   ├── router/  stores/            # 路由守卫、会话和访客外观偏好
+    │   ├── layouts/                    # 公开博客与管理后台独立布局
+    │   ├── journal/  components/journal/ # 公开文章、外观、日历与前台组件
     │   ├── api/                        # 统一请求封装及管理端接口
-    │   ├── views/                      # 登录、后台首页、404
-    │   └── assets/                     # 响应式样式和写作主题插画
+    │   ├── views/                      # 公开页面、登录、后台首页、404
+    │   └── assets/                     # 响应式样式、壁纸与插画
+    ├── tests/journal.test.mjs          # Node 内置测试
     ├── dist/                           # 构建产物（未入 git）
     └── node_modules/                   # 依赖（未入 git）
 ```
@@ -159,7 +162,10 @@ weblog-web (可启动、打包)
 
 ## 5. 前端现状
 
-- `/` 暂时进入登录页，`/admin` 指向受保护的 `/admin/dashboard`。登录页为 `/admin/login`。各页面懒加载，设置独立标题，未知地址显示 404。
+- `/` 为公开首页，提供个人介绍、导航、最新文章、分类标签、时钟日历、搜索和外观设置。预留的 GitHub 热力图归项目页，首页不展示。查看[前端说明](weblog-vue3/README.md)了解路由和验证方式。
+- `/articles` 支持分类和标签交叉筛选，`/articles/:slug` 支持阅读降噪、代码复制和相邻文章导航，桌面显示滚动目录。另有 `/archives` 月度归档和 `/about`。Ctrl/Cmd+K 可检索本地公开文章。内容来自 [posts.ts](weblog-vue3/src/journal/posts.ts)，会打入静态资源，只能放公开内容。
+- 春暖、秋实、深夜三套主题支持独立壁纸记忆、刷新随机、手动换图、点缀色和透明度/模糊度调节。仅外观偏好存入本地，后台默认值、上传及布局管理尚未接入。
+- `/admin` 指向受保护的 `/admin/dashboard`。登录页为 `/admin/login`。仅后台路由触发会话恢复。各页面懒加载，设置独立标题，未知地址显示 404。
 - 使用 Element Plus 按需引入按钮，桌面双栏、移动单栏，提供必填校验、密码显隐、回车提交、防重和错误反馈。
 - Pinia 区分待初始化、已登录与未登录。刷新后向后端请求当前用户，恢复失败时不展示受保护内容。仅保留内存状态。浏览器不自行持久化密码、会话标识或登录标记。
 - Axios 通过同源 `/api/` 调用服务，Vite 开发代理移除 `/api` 后发往本机 8080。分别处理 HTTP、业务、网络、超时及响应格式异常。写操作前获取 CSRF 令牌。
@@ -178,7 +184,7 @@ weblog-web (可启动、打包)
 ## 7. 本地运行方式
 
 - 在 `weblog-springboot/` 内按 [AGENTS.md](AGENTS.md) 第 3.2 节运行 Maven 离线测试、打包或启动。开发时显式指定已核对的非生产环境。启动后检查 `http://localhost:8080/doc.html` 与 `POST /test`。
-- 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。
+- 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。执行 `node --test tests/journal.test.mjs` 回归公开文章、外观设置及日历逻辑。
 - 本地工具和缓存未入库。缺少运行时、依赖或插件时遵守安装确认规则，不自动安装。
 
 ## 8. 已确认的后续方向
