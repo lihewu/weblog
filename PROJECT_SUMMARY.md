@@ -20,7 +20,7 @@
 | Java | POM 目标版本 1.8（本机已装 JDK 17.0.12） |
 | Maven | 3.9.16（随项目放在 `weblog-springboot/.tools/`，未入 git） |
 | 接口文档 | Knife4j 4.4.0（`knife4j-openapi3-spring-boot-starter`，基于 OpenAPI 3） |
-| JSON | Jackson 2.15.2（覆盖了 Boot 默认管理版本）+ `jackson-datatype-jsr310` |
+| JSON | Jackson core、databind 显式覆盖为 2.15.2，实际打包的 annotations、datatype-jsr310 等仍为 2.13.1 |
 | AOP | `spring-boot-starter-aop`，用于自定义操作日志切面 |
 | 参数校验 | `spring-boot-starter-validation` |
 | 工具库 | Lombok 1.18.28、Guava 31.1-jre、commons-lang3 3.12.0 |
@@ -46,7 +46,8 @@ weblog/                                 # git 仓库根
 ├── AGENTS.md                           # 开发约束与协作规范（AI/协作者必读）
 ├── PROJECT_SUMMARY.md                  # 本文档
 ├── docs/                               # 产品设计与架构文档
-│   └── product-design.md               # 个人博客产品与界面设计蓝图（V0.2）
+│   ├── product-design.md               # 个人博客产品与界面设计蓝图（V0.2）
+│   └── spring-boot-migration-assessment.md  # 阶段 0 迁移评估与回退步骤
 ├── worklogs/                           # 开发工作日志（生成式软件工程模式）
 │   ├── README.md                       # 日志规范
 │   ├── _TEMPLATE.md                    # 日志模板
@@ -100,7 +101,7 @@ weblog/                                 # git 仓库根
 
 ### 4.1 模块关系
 
-父工程坐标为 `com.lihewu:weblog-springboot`。2026-12-28 核对本地 [weblog-web/pom.xml](weblog-springboot/weblog-web/pom.xml)，入口模块已删除独立 `groupId`，继承父工程的 `com.lihewu`。该 POM 改动独立于 V1.1 文档提交，换工作区时请核对实际版本。
+父工程坐标为 `com.lihewu:weblog-springboot`。2026-12-30 核对 [weblog-web/pom.xml](weblog-springboot/weblog-web/pom.xml)，Git 基线 `b4e5248` 中入口模块的独立 `groupId` 仍为 `com.quanxiaoha`。原工作区已有未暂存修改，使入口模块继承父工程的 `com.lihewu`。两种状态均通过本次离线打包和 27 项测试。切换工作区时需核对实际版本。
 
 ```
 weblog-web (可启动、打包)
@@ -176,8 +177,8 @@ weblog-web (可启动、打包)
 | 位置 | 现状 | 下一步 |
 |---|---|---|
 | 登录与持久化 | 尚未接入真实鉴权及数据源 | 后续验证过滤器错误响应、日志安全、开发与测试数据库隔离 |
-| 父 POM | 使用 `${revision}`，Jackson 版本显式覆盖 | 保留现状，若遇构建或兼容问题，先复现再确认调整方案 |
-| Knife4j 与 Spring Boot | 接口文档已有集成测试 | 版本调整时回归验证文档入口和分组 |
+| 父 POM | 使用 `${revision}`，Jackson 模块混合使用两个版本 | 迁移时统一由 BOM 管理，回归时间格式和错误响应 |
+| Knife4j 与 Spring Boot | 已完成[迁移评估](docs/spring-boot-migration-assessment.md)，尚未更改版本 | 先确认依赖方案与安装，再实测入口页面、资源和分组 |
 
 2026-12-28 交接时，4 个 Windows 缓存文件和 `tempCodeRunnerFile.ts` 的删除已在原工作区暂存。该清理未随 V1.1 文档提交，不重复删除或擅自提交。具体范围见[交接记录](worklogs/2026-12-28-02-协作规范V1.1.md)。
 
@@ -189,9 +190,9 @@ weblog-web (可启动、打包)
 
 ## 8. 已确认的后续方向
 
-保留 Maven 三模块和现有前端工程。以下能力尚未交付，安装须另行确认。
+保留 Maven 三模块和现有前端工程。阶段 0 已完成评估，实际升级及安装须另行确认。
 
-1. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
+1. 保留 JDK 17 并在迁移时调整编译目标。[评估报告](docs/spring-boot-migration-assessment.md)建议以 Spring Boot 4.2.1 和 Knife4j 5.0.0 为验证目标，具体版本待确认。改用 4.1.x 或替换 Knife4j 需额外确认。
 2. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。
