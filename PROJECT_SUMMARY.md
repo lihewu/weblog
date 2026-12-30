@@ -35,6 +35,7 @@
 | Vite | ^8.2.2 + `vite-plugin-vue-devtools` |
 | Node | 要求 `^22.18.0 \|\| >=24.12.0`（本机 v24.15.0 / npm 11.12.1） |
 | 前端应用 | Vue Router 4.6.4、Pinia 3.0.4、Axios 1.23.0、Element Plus 2.14.10、原生 CSS |
+| Markdown | 已锁定 marked 18.4.5 和 DOMPurify 3.5.2，供后续预览与公开阅读共用 |
 | 其他 | `npm-run-all2`、`@vitejs/plugin-vue`，别名 `@` → `src` |
 
 前端启动方式和待联调的认证契约见[前端说明](weblog-vue3/README.md)。
@@ -196,7 +197,11 @@ weblog-web (可启动、打包)
 
 保留 Maven 三模块和现有前端工程。阶段 0 已完成[迁移评估](docs/spring-boot-migration-assessment.md)和[后端框架迁移](worklogs/2026-12-30-05-SpringBoot框架迁移.md)。公开前台视觉与交互暂时冻结。
 
-1. 下一步独立建设 MySQL 8.4 LTS 和 MyBatis-Plus 持久化层。开发与测试分库分账号，先验证建表、映射、事务与回滚。所有安装另行确认。
+已确认并完成[环境准备](worklogs/2026-12-30-06-本地开发环境准备.md)。项目本地 MySQL 8.4.13.1 Windows ZIP 已验签解压，三项可执行文件报告 8.4.13。MyBatis-Plus 3.5.19、Connector/J 26.10.0、Spring Security 7.2.1 及配套测试依赖已在项目 Maven 仓库中备好。新安装仍按协作规范单独确认。
+
+1. 下一步独立建设持久化层。开发与测试分库分账号，先验证建表、映射、事务与回滚。
 2. 持久化验收后，再通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
+
+3. 文章后端、在线写作、公开数据接入、分类标签、本地联合启动和验收文档按顺序独立交付。此轮只做本地验证。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。
