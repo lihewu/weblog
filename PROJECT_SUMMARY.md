@@ -6,7 +6,7 @@
 
 - **定位**：前后端分离的个人博客 / 个人网站（`pom.xml` 中的描述为“前后端分离博客 Weblog By 黎鹤舞”）。
 - **架构**：后端 Spring Boot 多模块 Maven 工程（`weblog-springboot`）+ 前端 Vue 3 + TypeScript + Vite 工程（`weblog-vue3`）。
-- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。管理员已可本地初始化、登录、刷新恢复、退出和重置密码。在线写作待接入。
+- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。管理员已可本地初始化、登录、刷新恢复、退出和重置密码。文章管理和匿名阅读 API 已实测，在线写作和前台接入待完成。
 - **协作方式**：默认分支 `master`，阶段验收后按当前分支推送到 Gitee 和 GitHub 并分别核验。实际分支、改动和远端状态以 Git 实查为准。
 - **决策管理**：第 8 节列出已确认的后续方向。重大选型按需记录在 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
 - **作者标识**：包名 `com.lihewu`，提交者 `lihewu`。
@@ -69,7 +69,8 @@ weblog/                                 # git 仓库根
 │   │   ├── src/main/java/com/lihewu/weblogweb/
 │   │       ├── WeblogWebApplication.java
 │   │       ├── config/Knife4jConfig.java
-│   │       ├── controller/TestController.java
+│   │       ├── controller/              # 测试与公开文章接口
+│   │       ├── article/                 # 已发布内容检索与阅读模型
 │   │       └── model/User.java
 │   │   ├── src/main/resources/
 │   │       ├── application.yml          # 应用名 weblog，默认 dev
@@ -87,7 +88,7 @@ weblog/                                 # git 仓库根
 │   │       ├── enums/ResponseCodeEnum.java
 │   │       ├── exception/{BaseExceptionInterface, BizException, GlobalExceptionHandler}.java
 │   │       └── utils/{Response, JsonUtil}.java
-│   └── weblog-module-admin/            # 【管理后台模块】管理员认证与会话接口
+│   └── weblog-module-admin/            # 【管理后台模块】管理员认证与文章管理
 │       ├── src/main/java/com/lihewu/weblogmoduleadmin/
 │       └── pom.xml
 └── weblog-vue3/                        # Vue 3 公开博客和管理后台
@@ -151,7 +152,7 @@ weblog-web (可启动、打包)
 - `LocalTime`：`HH:mm:ss`
 
 ### 4.7 接口文档（Knife4j）
-- `Knife4jConfig`：文档标题“Weblog 接口文档”，两个分组 `weblog-web`（扫描 `com.lihewu.weblogweb.controller`）与 `weblog-admin`（扫描 `com.lihewu.weblogmoduleadmin.controller`，包含管理员会话接口）。
+- `Knife4jConfig`：文档标题“Weblog 接口文档”，两个分组 `weblog-web`（扫描 `com.lihewu.weblogweb.controller`）与 `weblog-admin`（扫描 `com.lihewu.weblogmoduleadmin.controller`，包含管理员会话和文章管理接口）。
 - 由 `weblog-web` 统一装配。访问 `/doc.html`，在中文界面左上角选择 `weblog-web` 查看测试接口。首次打开可能选择管理组。分组发现地址为 `/v3/api-docs/swagger-config`，对应 `/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`。
 
 ### 4.8 日志
@@ -161,6 +162,7 @@ weblog-web (可启动、打包)
 ### 4.9 测试（`weblog-web/src/test`）
 | 测试类 | 覆盖内容 |
 |---|---|
+| `ArticleApiTests` | 真实会话与分库下的编辑、发布、下架、唯一约束、版本冲突、分页、全文搜索与草稿隔离 |
 | `SessionTests`、`LoginAttemptsTests` | 真实账号、会话与 CSRF、限流时间边界、密码轮换、账号停用 |
 | `PersistenceTests` | MySQL 8.4 分库隔离、TLS、字符集、约束、账号会话版本、文章乐观锁、发布下架和事务回滚 |
 | `WeblogWebApplicationTests` | 实际测试环境与控制台输出、通过 Spring 代理验证年龄上界 |
@@ -180,6 +182,10 @@ weblog-web (可启动、打包)
 ### 4.11 管理员认证
 
 参阅[使用说明](docs/admin.md)。后台路径只有登录与获取 CSRF 的入口允许匿名调用，其他管理请求都要校验管理员权限。凭据、Session ID 和令牌不写业务日志。重置密码后旧会话失效。文档、健康检查和测试接口限定为本地开发或测试环境，生产关闭 OpenAPI。
+
+### 4.12 文章接口
+
+[文章 API](docs/articles.md) 支持分页、新建草稿、编辑、发布、更新和下架。匿名访客只有已发布内容的查询权限。状态过滤在数据库查询中执行，写入通过版本号避免覆盖。发布时间相同的文章按 ID 排序。修改 slug 会更换公开地址，暂不支持永久删除。
 
 ## 5. 前端现状
 
@@ -217,6 +223,6 @@ weblog-web (可启动、打包)
 
 1. 已完成[持久化层](worklogs/2026-12-30-07-数据库与持久化.md)，分库分账号，建表、映射、事务与回滚已验收。
 2. 已交付[管理员认证](worklogs/2026-12-30-08-真实管理员认证.md)，本地开发库由所有者自行初始化。
-3. 文章后端、在线写作、公开数据接入、分类标签、本地联合启动和验收文档按顺序独立交付。此轮只做本地验证。
+3. [文章后端](worklogs/2026-12-30-09-文章管理与公开接口.md)已完成。在线写作、公开数据接入、分类标签、本地联合启动和验收文档按顺序独立交付。此轮只做本地验证。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。

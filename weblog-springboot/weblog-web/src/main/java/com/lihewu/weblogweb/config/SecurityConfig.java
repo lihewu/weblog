@@ -80,7 +80,8 @@ public class SecurityConfig {
                     auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                             .requestMatchers(HttpMethod.GET, "/admin/csrf").permitAll()
                             .requestMatchers(HttpMethod.POST, "/admin/login").permitAll()
-                            .requestMatchers("/admin/**").hasRole("ADMIN");
+                            .requestMatchers("/admin/**").hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.GET, "/articles", "/articles/**").permitAll();
                     if (local) {
                         auth.requestMatchers("/test").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/doc.html", "/webjars/**", "/v3/api-docs/**",

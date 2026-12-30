@@ -17,7 +17,12 @@ public enum ResponseCodeEnum implements BaseExceptionInterface {
     INVALID_LOGIN("11002", "用户名或密码错误", HttpStatus.UNAUTHORIZED),
     ACCESS_DENIED("11003", "请求未获授权", HttpStatus.FORBIDDEN),
     INVALID_CSRF("11004", "请求验证失败，请刷新后重试", HttpStatus.FORBIDDEN),
-    LOGIN_LIMIT("11005", "登录尝试过多，请稍后再试", HttpStatus.TOO_MANY_REQUESTS);
+    LOGIN_LIMIT("11005", "登录尝试过多，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+    ARTICLE_MISSING("12001", "文章不存在", HttpStatus.NOT_FOUND),
+    SLUG_CONFLICT("12002", "文章地址已被使用", HttpStatus.CONFLICT),
+    ARTICLE_CHANGED("12003", "文章已更新，请核对最新内容再保存", HttpStatus.CONFLICT),
+    ARTICLE_STATE("12004", "文章状态不允许此操作", HttpStatus.CONFLICT),
+    EMPTY_ARTICLE("12005", "发布文章需要填写正文", HttpStatus.BAD_REQUEST);
 
     private final String errorCode;
     private final String errorMessage;

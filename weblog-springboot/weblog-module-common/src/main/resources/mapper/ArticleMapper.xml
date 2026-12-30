@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lihewu.weblogmodulecommon.persistence.mapper.ArticleMapper">
+    <sql id="adminConditions">
+        <where>
+            <if test="title != ''">AND LOCATE(#{title}, title) &gt; 0</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="adminPage" resultType="com.lihewu.weblogmodulecommon.persistence.Article">
+        SELECT id, slug, title, status, version, updated_at, published_at FROM article
+        <include refid="adminConditions"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+    <select id="adminCount" resultType="long">
+        SELECT COUNT(*) FROM article <include refid="adminConditions"/>
+    </select>
+
+    <!-- 列表、搜索、归档与计数共享公开范围。LOCATE 按字面匹配百分号和下划线。 -->
+    <sql id="publicConditions">
+        WHERE status = 'PUBLISHED'
+        <foreach collection="terms" item="term">
+            AND (LOCATE(#{term}, title) &gt; 0 OR LOCATE(#{term}, summary) &gt; 0
+              OR LOCATE(#{term}, markdown) &gt; 0)
+        </foreach>
+    </sql>
+    <select id="publicPage" resultType="com.lihewu.weblogmodulecommon.persistence.Article">
+        SELECT id, slug, title, summary, cover, published_at, CHAR_LENGTH(markdown) AS character_count
+        FROM article
+        <include refid="publicConditions"/>
+        ORDER BY published_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+    <select id="publicCount" resultType="long">
+        SELECT COUNT(*) FROM article <include refid="publicConditions"/>
+    </select>
+    <select id="adjacent" resultType="com.lihewu.weblogmodulecommon.persistence.Article">
+        SELECT title, slug FROM article WHERE status = 'PUBLISHED'
+        <choose>
+            <when test="newer">
+                AND (published_at &gt; #{date} OR (published_at = #{date} AND id &gt; #{id}))
+                ORDER BY published_at, id
+            </when>
+            <otherwise>
+                AND (published_at &lt; #{date} OR (published_at = #{date} AND id &lt; #{id}))
+                ORDER BY published_at DESC, id DESC
+            </otherwise>
+        </choose>
+        LIMIT 1
+    </select>
+</mapper>
