@@ -140,6 +140,26 @@ class ArticleApiTests extends ArticleIntegrationSupport {
     }
 
     @Test
+    void retainsMigratedPublicLinksAndCombinesTopicsAndSearch() throws Exception {
+        visitor("/articles/by-slug/waiting-for-session")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.article.title").value("刷新页面时，路由守卫在等什么？"))
+                .andExpect(jsonPath("$.data.article.tags[1]").value("Pinia"))
+                .andExpect(jsonPath("$.data.article.category").value("前端开发"))
+                .andExpect(jsonPath("$.data.markdown").value(containsString("Promise<void>")));
+        mvc.perform(get("/articles").param("category", "前端开发").param("tag", "Vue 3")
+                        .param("q", "ＰＩＮＩＡ 会话"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].slug").value("waiting-for-session"));
+        mvc.perform(get("/articles").param("category", "前端开发").param("tag", slug))
+                .andExpect(jsonPath("$.data.total").value(0));
+        mvc.perform(get("/articles").param("category", "x".repeat(41))).andExpect(status().isBadRequest());
+        visitor("/articles/topics").andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.categories[*].name").value(org.hamcrest.Matchers.hasItem("前端开发")))
+                .andExpect(jsonPath("$.data.tags[*].name").value(org.hamcrest.Matchers.hasItem("CSS")));
+    }
+
+    @Test
     void rejectsInvalidPagesAndTreatsWildcardCharactersLiterally() throws Exception {
         for (String query : List.of("?size=0", "?size=101", "?page=0", "?page=abc", "?q=" + "x".repeat(161))) {
             visitor("/articles" + query).andExpect(status().isBadRequest());

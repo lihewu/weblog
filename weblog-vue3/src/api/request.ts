@@ -46,7 +46,7 @@ function httpMessage(status: number) {
 
 export async function request<T>(
   url: string,
-  options: { method?: 'GET' | 'POST'; data?: unknown; headers?: Record<string, string> } = {},
+  options: { method?: 'GET' | 'POST'; data?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<T> {
   try {
     const { data, status } = await http.request<ApiResponse<T>>({ url, ...options })

@@ -20,8 +20,15 @@ public class PublicArticleController {
     @GetMapping
     @Operation(summary = "分页检索已发布文章")
     public Response<PageResult<PublicArticles.Card>> list(@RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "") String q) {
-        return Response.success(articles.list(page, size, q));
+            @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "") String category, @RequestParam(defaultValue = "") String tag) {
+        return Response.success(articles.list(page, size, q, category, tag));
+    }
+
+    @GetMapping("/topics")
+    @Operation(summary = "已发布文章的分类标签与篇数")
+    public Response<PublicArticles.Topics> topics() {
+        return Response.success(articles.topics());
     }
 
     @GetMapping("/latest")

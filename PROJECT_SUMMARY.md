@@ -6,7 +6,7 @@
 
 - **定位**：前后端分离的个人博客 / 个人网站（`pom.xml` 中的描述为“前后端分离博客 Weblog By 黎鹤舞”）。
 - **架构**：后端 Spring Boot 多模块 Maven 工程（`weblog-springboot`）+ 前端 Vue 3 + TypeScript + Vite 工程（`weblog-vue3`）。
-- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。管理员已可本地初始化、登录、刷新恢复、退出和重置密码。已提供管理员文章列表、Markdown 在线写作和完整发布流程。匿名阅读 API 已实测，公开界面暂用原静态内容。
+- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端提供公开首页、数据库文章阅读和管理后台。管理员已可本地初始化、登录、刷新恢复、退出和重置密码。已提供管理员文章列表、Markdown 在线写作和完整发布流程。前后台已共用真实文章数据。
 - **协作方式**：默认分支 `master`，阶段验收后按当前分支推送到 Gitee 和 GitHub 并分别核验。实际分支、改动和远端状态以 Git 实查为准。
 - **决策管理**：第 8 节列出已确认的后续方向。重大选型按需记录在 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
 - **作者标识**：包名 `com.lihewu`，提交者 `lihewu`。
@@ -37,7 +37,7 @@
 | Vite | ^8.2.2 + `vite-plugin-vue-devtools` |
 | Node | 要求 `^22.18.0 \|\| >=24.12.0`（本机 v24.15.0 / npm 11.12.1） |
 | 前端应用 | Vue Router 4.6.4、Pinia 3.0.4、Axios 1.23.0、Element Plus 2.14.10、原生 CSS |
-| Markdown | 已锁定 marked 18.4.5 和 DOMPurify 3.5.2，供后台预览与后续公开阅读共用 |
+| Markdown | 已锁定 marked 18.4.5 和 DOMPurify 3.5.2，供后台预览与公开阅读共用 |
 | 其他 | `npm-run-all2`、`@vitejs/plugin-vue`，别名 `@` → `src` |
 
 前端启动方式和认证契约见[前端说明](weblog-vue3/README.md)。
@@ -62,7 +62,7 @@ weblog/                                 # git 仓库根
 │   ├── pom.xml                         # 父 POM：统一版本管理、子模块声明
 │   ├── .gitignore                      # 忽略 target/、.idea、.tools 等
 │   ├── .idea/                          # IDEA 配置（未入 git）
-│   ├── db/migration/                   # 版本化增量 SQL
+│   ├── db/{migration,legacy}/          # 版本化增量 SQL 与原公开内容快照
 │   ├── .tools/                         # Maven、MySQL、私有配置和备份（未入 git）
 │   ├── weblog-web/                     # 【入口模块】启动类、配置、控制器、打包
 │   │   ├── pom.xml
@@ -191,7 +191,7 @@ weblog-web (可启动、打包)
 ## 5. 前端现状
 
 - `/` 为公开首页，提供个人介绍、导航、最新文章、分类标签、时钟日历、搜索和外观设置。预留的 GitHub 热力图归项目页，首页不展示。查看[前端说明](weblog-vue3/README.md)了解路由和验证方式。
-- `/articles` 支持分类和标签交叉筛选，`/articles/:slug` 支持阅读降噪、代码复制和相邻文章导航，桌面显示滚动目录。另有 `/archives` 月度归档和 `/about`。Ctrl/Cmd+K 可检索本地公开文章。内容来自 [posts.ts](weblog-vue3/src/journal/posts.ts)，会打入静态资源，只能放公开内容。
+- `/articles` 支持分类和标签交叉筛选，`/articles/:slug` 支持阅读降噪、代码复制和相邻文章导航，桌面显示滚动目录。另有 `/archives` 月度归档和 `/about`。Ctrl/Cmd+K 可检索已发布文章。数据来自[公开读取接口](weblog-vue3/src/api/journal.ts)。[原三篇文章](weblog-springboot/db/legacy/posts.ts)已按来源标识一次性迁入数据库，原有链接保持不变，接口失败时显示可重试提示。
 - 春暖、秋实、深夜三套主题支持独立壁纸记忆、刷新随机、手动换图、点缀色和透明度/模糊度调节。仅外观偏好存入本地，后台默认值、上传及布局管理尚未接入。
 - `/admin` 指向受保护的 `/admin/dashboard`。登录页为 `/admin/login`。仅后台路由触发会话恢复。各页面懒加载，设置独立标题，未知地址显示 404。
 - 使用 Element Plus 按需引入按钮，桌面双栏、移动单栏，提供必填校验、密码显隐、回车提交、防重和错误反馈。
@@ -212,7 +212,7 @@ weblog-web (可启动、打包)
 
 ## 7. 本地运行方式
 
-- Windows 可双击根目录 [start-frontend.cmd](start-frontend.cmd)，使用已有依赖启动前端并打开默认浏览器。优先使用 `http://127.0.0.1:5182/`，实际端口以服务窗口为准。保留该窗口，按 Ctrl+C 停止。复用与排查见[启动说明](README.md)。
+- 公开文章和后台都需要数据库与后端，详见[本地说明](docs/local-database.md)。Windows 可双击根目录 [start-frontend.cmd](start-frontend.cmd)，使用已有依赖启动前端并打开默认浏览器。优先使用 `http://127.0.0.1:5182/`，实际端口以服务窗口为准。保留该窗口，按 Ctrl+C 停止。复用与排查见[启动说明](README.md)。
 - 在仓库根目录按 [AGENTS.md](AGENTS.md) 第 3.2 节运行 Maven 离线测试、打包或启动。开发时显式指定已核对的非生产环境。启动后检查 `http://127.0.0.1:8080/doc.html` 与 `POST /test`。
 - 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。执行 `node --test tests/*.test.mjs` 回归公开文章、写作、外观和日历。
 - 本地工具和缓存未入库。缺少运行时、依赖或插件时遵守安装确认规则，不自动安装。
@@ -225,6 +225,6 @@ weblog-web (可启动、打包)
 
 1. 已完成[持久化层](worklogs/2026-12-30-07-数据库与持久化.md)，分库分账号，建表、映射、事务与回滚已验收。
 2. 已交付[管理员认证](worklogs/2026-12-30-08-真实管理员认证.md)，本地开发库由所有者自行初始化。
-3. [文章后端](worklogs/2026-12-30-09-文章管理与公开接口.md)已完成。[后台写作](worklogs/2026-12-30-10-后台文章管理与在线写作.md)已验收。下一步为公开数据接入、分类标签、本地联合启动和验收文档。此轮只做本地验证。
+3. [文章后端](worklogs/2026-12-30-09-文章管理与公开接口.md)已完成。[后台写作](worklogs/2026-12-30-10-后台文章管理与在线写作.md)已验收。[公开数据接入](worklogs/2026-12-30-11-公开文章迁移与真实阅读.md)已完成。下一步为分类标签管理、本地联合启动和验收文档。此轮只做本地验证。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。

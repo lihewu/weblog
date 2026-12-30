@@ -6,10 +6,13 @@ import TopicsCard from '@/components/journal/TopicsCard.vue'
 import ClockCard from '@/components/journal/ClockCard.vue'
 import { greeting } from '@/journal/calendar'
 import { landscapes } from '@/journal/pictures'
-import { posts } from '@/journal/posts'
+import { latest } from '@/api/journal'
+import { useResource } from '@/journal/resource'
+import LoadState from '@/components/journal/LoadState.vue'
 import { useAppearance } from '@/stores/appearance'
 
 const appearance = useAppearance()
+const { data: posts, loading, failure, retry } = useResource(latest)
 const now = ref(new Date())
 let timer: number
 onMounted(() => { timer = window.setInterval(() => { now.value = new Date() }, 1000) })
@@ -41,7 +44,8 @@ onUnmounted(() => window.clearInterval(timer))
         <h2><Icon name="quill" />最新文章</h2>
         <RouterLink to="/articles">全部文章<Icon name="right" /></RouterLink>
       </header>
-      <PostList :posts="posts.slice(0, 3)" />
+      <LoadState :loading="loading" :failure="failure" @retry="retry" />
+      <PostList v-if="posts" :posts="posts" />
     </section>
     <aside class="side-cards" aria-label="日历与文章索引">
       <ClockCard :now="now" />

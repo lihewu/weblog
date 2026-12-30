@@ -13,9 +13,16 @@ public interface ArticleMapper extends BaseMapper<Article> {
                             @Param("offset") long offset, @Param("size") int size);
     long adminCount(@Param("title") String title, @Param("status") Article.Status status);
 
-    List<Article> publicPage(@Param("terms") List<String> terms, @Param("offset") long offset,
-                             @Param("size") int size);
-    long publicCount(@Param("terms") List<String> terms);
+    record IndexFilter(List<String> terms, String category, String tag) {}
+    record Topic(String name, long count) {}
+    record ArticleTopic(long articleId, String category, String tag) {}
+
+    List<Article> publicPage(@Param("filter") IndexFilter filter, @Param("offset") long offset, @Param("size") int size);
+    long publicCount(@Param("filter") IndexFilter filter);
+    List<Article> archivePage(@Param("offset") long offset, @Param("size") int size);
+    List<Topic> categories();
+    List<Topic> tags();
+    List<ArticleTopic> topicsFor(@Param("ids") List<Long> ids);
     Article adjacent(@Param("date") LocalDateTime date, @Param("id") long id, @Param("newer") boolean newer);
 
     // 版本比较与写入在同一条 SQL 内完成。下架时需要明确清空发布时间。

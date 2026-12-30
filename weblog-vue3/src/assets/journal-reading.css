@@ -28,13 +28,14 @@
 .reader .prose { padding: clamp(24px, 4vw, 54px); min-width: 0; overflow-wrap: anywhere; }
 .prose h1 { font-size: clamp(24px, 2.4vw, 37px); margin: 13px 0; }
 .prose .lede { font-size: 17px; margin: 26px 0; padding: 16px 20px; background: var(--tint); border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; color: var(--soft); }
-.prose section h2 { font-size: 23px; margin: 32px 0 12px; }
+.prose .md-content h2 { font-size: 23px; margin: 32px 0 12px; }
 .prose p { font-size: 17px; line-height: 2; margin: 14px 0; }
-.snippet { position: relative; background: #192a3a; border-radius: 14px; color: #e7f8ff; margin: 20px 0; }
-.snippet pre { padding: 46px 20px 21px; overflow: auto; font: 14px/1.8 Consolas, monospace; }
-.snippet button, .snippet span { position: absolute; top: 10px; font-size: 13px; color: #addad7; }
-.snippet button { right: 14px; }
-.snippet span { left: 20px; }
+.prose .md-content { font-size: 17px; }
+.prose .md-content :is(ul,ol) { margin-block: 14px; }
+.outline nav a, .archive-page section a, .filters { overflow-wrap: anywhere; }
+.archive-page section a { grid-template-columns: auto minmax(0, 1fr) auto; }
+.filters > p { margin-bottom: 12px; }
+.filters > p a, .result-caption a, .result-caption button { color: var(--accent); font-weight: 600; }
 .prose .tag-cloud { margin-top: 32px; }
 .adjacent { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 20px; display: flex; gap: 20px; }
 .adjacent a { flex: 1; font-weight: 600; }
@@ -56,7 +57,7 @@
 @media (max-width: 760px) {
   .journal .index-page, .reader .prose { padding: 20px 17px; }
   .journal .index-page h1 { font-size: 22px; }
-  .prose section h2 { font-size: 20px; }
+  .prose .md-content h2 { font-size: 20px; }
   .prose :is(p, .lede), .about-page p { font-size: 16px; }
   .archive-page section a { gap: 12px; font-size: 15px; }
   .adjacent { display: grid; }

@@ -191,11 +191,11 @@ function pending(profile, scripts) {
   return scripts.slice(applied.length)
 }
 
-function migrate() {
+function migrate(testOnly = false) {
   verifyDb()
   const scripts = migrations()
   if (!scripts.length) throw new Error('未找到版本化 SQL。')
-  for (const profile of ['test', 'dev']) {
+  for (const profile of testOnly ? ['test'] : ['test', 'dev']) {
     mysql(`CREATE TABLE IF NOT EXISTS schema_migration (
       script VARCHAR(120) PRIMARY KEY, checksum CHAR(64) NOT NULL,
       applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -207,6 +207,9 @@ function migrate() {
       console.log(`[Weblog] weblog_${profile} 已应用 ${file}`)
     }
     const name = 'weblog_' + profile
+    for (const table of ['category', 'tag', 'article_tag']) {
+      mysql(`GRANT SELECT ON ${name}.${table} TO '${name}'@'127.0.0.1';`)
+    }
     for (const table of ['admin_user', 'article']) {
       mysql(`GRANT SELECT, INSERT, UPDATE ON ${name}.${table} TO '${name}'@'127.0.0.1';`)
     }
@@ -263,12 +266,13 @@ export function backupDev() {
 async function main(command) {
   switch (command) {
     case 'init': await initialize(); migrate(); verifySeparation(); break
+    case 'migrate-test': migrate(true); checkSchema('test'); break
     case 'migrate': migrate(); verifySeparation(); break
     case 'start': await startDb(); console.log('[Weblog] MySQL 已启动，127.0.0.1:3307'); break
     case 'backup': backupDev(); break
     case 'check': verifySeparation(); break
     case 'stop': await stopDb(); console.log('[Weblog] 本地 MySQL 已关闭。'); break
-    default: throw new Error('用法为 node scripts/database.mjs init | start | migrate | check | backup | stop')
+    default: throw new Error('用法为 node scripts/database.mjs init | start | migrate-test | migrate | check | backup | stop')
   }
 }
 

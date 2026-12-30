@@ -13,15 +13,15 @@ defineProps<{ posts: Post[] }>()
     </RouterLink>
     <div class="post-details">
       <div class="meta">
-        <RouterLink class="category" :to="{ name: 'articles', query: { category: post.category } }">
+        <RouterLink v-if="post.category" class="category" :to="{ name: 'articles', query: { category: post.category } }">
           {{ post.category }}
         </RouterLink>
-        <time :datetime="post.date"><Icon name="calendar" />{{ post.date }}</time>
+        <time :datetime="post.publishedAt.slice(0, 10)"><Icon name="calendar" />{{ post.publishedAt.slice(0, 10) }}</time>
         <span><Icon name="time" />{{ readingMinutes(post) }} 分钟</span>
       </div>
       <h3><RouterLink :to="postLink(post)">{{ post.title }}</RouterLink></h3>
-      <p>{{ post.summary }}</p>
-      <div class="tag-row">
+      <p v-if="post.summary">{{ post.summary }}</p>
+      <div v-if="post.tags.length" class="tag-row">
         <RouterLink v-for="tag in post.tags" :key="tag" :to="{ name: 'articles', query: { tag } }"># {{ tag }}</RouterLink>
       </div>
     </div>

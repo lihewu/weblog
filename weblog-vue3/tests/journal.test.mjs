@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { greeting, monthDays } from '../src/journal/calendar.ts'
-import { filterPosts, postLink, posts, readingMinutes, searchPosts } from '../src/journal/posts.ts'
+import { filterPosts, postLink, posts, readingMinutes, searchPosts } from '../../weblog-springboot/db/legacy/posts.ts'
 import { preferences, selectTheme, shuffleWallpaper, wallpapers } from '../src/journal/preferences.ts'
 
-test('公开文章按日期倒序，每个地址唯一并且有可阅读的正文', () => {
+test('历史快照的公开文章按日期倒序，每个地址唯一并且有可阅读的正文', () => {
   assert.ok(posts.length > 0)
   assert.equal(new Set(posts.map(post => post.slug)).size, posts.length)
   for (const [index, post] of posts.entries()) {

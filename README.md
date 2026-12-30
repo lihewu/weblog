@@ -1,6 +1,6 @@
 # Weblog
 
-个人博客，前端使用 Vue 3 和 Vite，后端使用 Spring Boot。浏览公开首页和文章只需启动前端。
+个人博客，前端使用 Vue 3 和 Vite，后端使用 Spring Boot。文章与管理后台使用真实 MySQL 数据，请先按[后端与数据库说明](docs/local-database.md)启动本地服务。
 
 ## Windows 本地启动
 
@@ -19,6 +19,8 @@
 ## 管理员
 
 后台使用独立数据库与服务端会话。先看[数据库和后端启动说明](docs/local-database.md)，再双击 [admin-weblog.cmd](admin-weblog.cmd) 设置首位管理员，登录地址为 [管理后台](http://127.0.0.1:5182/admin/login)。详见[管理员说明](docs/admin.md)。
+
+登录后选择“写文章”，可手动保存草稿、预览、发布和下架。已发布内容在前台刷新后可见。[写作指引](weblog-vue3/README.md)包含常用操作和失败处理。
 
 ## 启动入口
 
