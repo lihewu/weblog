@@ -43,6 +43,8 @@
 
 ```
 weblog/                                 # git 仓库根
+├── README.md                           # 本地启动入口与排查说明
+├── start-frontend.cmd                  # Windows 双击启动前端
 ├── AGENTS.md                           # 开发约束与协作规范（AI/协作者必读）
 ├── PROJECT_SUMMARY.md                  # 本文档
 ├── docs/                               # 产品设计与架构文档
@@ -83,6 +85,7 @@ weblog/                                 # git 仓库根
 │       └── pom.xml
 └── weblog-vue3/                        # Vue 3 公开博客和管理后台
     ├── package.json / package-lock.json / vite.config.ts / tsconfig*.json / index.html
+    ├── scripts/start-frontend.mjs       # Windows 本地 Vite 启动与重复实例处理
     ├── public/weblog.svg               # 站点标识
     ├── src/
     │   ├── main.ts, App.vue            # 应用入口与路由出口
@@ -184,6 +187,7 @@ weblog-web (可启动、打包)
 
 ## 7. 本地运行方式
 
+- Windows 可双击根目录 [start-frontend.cmd](start-frontend.cmd)，使用已有依赖启动前端并打开默认浏览器。优先使用 `http://127.0.0.1:5182/`，实际端口以服务窗口为准。保留该窗口，按 Ctrl+C 停止。复用与排查见[启动说明](README.md)。
 - 在 `weblog-springboot/` 内按 [AGENTS.md](AGENTS.md) 第 3.2 节运行 Maven 离线测试、打包或启动。开发时显式指定已核对的非生产环境。启动后检查 `http://localhost:8080/doc.html` 与 `POST /test`。
 - 在 `weblog-vue3/` 内使用已有依赖，执行 `npm run dev` 启动开发服务器，`npm run build` 同时执行类型检查和生产构建。执行 `node --test tests/journal.test.mjs` 回归公开文章、外观设置及日历逻辑。
 - 本地工具和缓存未入库。缺少运行时、依赖或插件时遵守安装确认规则，不自动安装。
