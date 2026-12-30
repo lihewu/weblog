@@ -48,6 +48,8 @@
 
 Windows PowerShell，分别在对应子目录运行。后端使用 JDK 17 和 Java 17 编译目标，Node 版本要求见 [package.json](weblog-vue3/package.json)。`.tools/` 和 `node_modules/` 未入库，缺失时遵守第 2 节。
 
+本地体验可用根目录 [start-weblog.cmd](start-weblog.cmd) 和 [stop-weblog.cmd](stop-weblog.cmd)，作用范围见 [README](README.md)。复用打包产物不等于本次验收已运行测试。修改启停脚本时增加 `node --test scripts/tests/*.test.mjs` 和实际 Windows 验证。重新打包前先正常关闭占用 JAR 的自有后端。
+
 后端 `weblog-springboot/` 使用项目本地缓存，默认 `dev`，Spring 测试显式使用 `@ActiveProfiles("test")`。本地开发和集成测试需要独立的 MySQL 8.4 及已迁移的分库账号。详见[本地数据库说明](docs/local-database.md)。在仓库根目录逐条运行，先检查上一条成功。
 
 ```powershell

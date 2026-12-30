@@ -4,7 +4,9 @@ Vue 3、TypeScript、Vite 8、Vue Router 4、Pinia、Axios、Element Plus 和原
 
 ## 开发与验证
 
-Windows 可直接双击根目录的 [start-frontend.cmd](../start-frontend.cmd)，或在本目录执行 `npm.cmd run dev:local`。优先使用 `http://127.0.0.1:5182/`，端口占用时自动顺延。默认浏览器在服务就绪后打开。重复启动会复用同一项目目录的快捷启动实例。保留原服务窗口，按 Ctrl+C 停止，详见[根目录启动说明](../README.md)。
+体验完整写作和阅读流程时，优先使用根目录的 [start-weblog.cmd](../start-weblog.cmd)，退出用 [stop-weblog.cmd](../stop-weblog.cmd)。
+
+只调试前端时，Windows 可直接双击根目录的 [start-frontend.cmd](../start-frontend.cmd)，或在本目录执行 `npm.cmd run dev:local`。优先使用 `http://127.0.0.1:5182/`，端口占用时自动顺延。默认浏览器在服务就绪后打开。重复启动会复用同一项目目录的快捷启动实例。保留原服务窗口，按 Ctrl+C 停止，详见[根目录启动说明](../README.md)。
 
 在本目录使用已有依赖运行以下命令。
 
