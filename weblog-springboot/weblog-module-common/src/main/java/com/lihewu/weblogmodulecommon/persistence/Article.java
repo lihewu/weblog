@@ -24,6 +24,7 @@ public class Article {
     private String cover;
     private Status status;
     private Long authorId;
+    private Long categoryId;
     // 仅迁移的历史公开文章使用，后续改 slug 仍能辨认来源。
     private String sourceKey;
     private Integer version;

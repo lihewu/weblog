@@ -21,6 +21,7 @@ import static com.lihewu.weblogmodulecommon.persistence.Article.Status.*;
 public class ArticleService {
     private final ArticleMapper articles;
     private final ArticleStore store;
+    private final TopicService topics;
 
     public record Row(String id, String title, String slug, Article.Status status, int version,
                       LocalDateTime updatedAt, LocalDateTime publishedAt) {
@@ -32,11 +33,13 @@ public class ArticleService {
 
     public record Detail(String id, String title, String slug, String summary, String markdown, String cover,
                          Article.Status status, int version, LocalDateTime createdAt,
-                         LocalDateTime updatedAt, LocalDateTime publishedAt) {
-        static Detail from(Article a) {
-            return new Detail(a.getId().toString(), a.getTitle(), a.getSlug(), a.getSummary(), a.getMarkdown(),
-                    a.getCover(), a.getStatus(), a.getVersion(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt());
-        }
+                         LocalDateTime updatedAt, LocalDateTime publishedAt,
+                         TopicService.Selected topics) {}
+
+    private Detail detail(Article a) {
+        return new Detail(a.getId().toString(), a.getTitle(), a.getSlug(), a.getSummary(), a.getMarkdown(),
+                a.getCover(), a.getStatus(), a.getVersion(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(),
+                topics.selected(a.getId(), a.getCategoryId()));
     }
 
     @Transactional(readOnly = true)
@@ -48,8 +51,9 @@ public class ArticleService {
         return new PageResult<>(rows, articles.adminCount(title, status), page, size);
     }
 
+    @Transactional(readOnly = true)
     public Detail get(long id) {
-        return Detail.from(requireArticle(id));
+        return detail(requireArticle(id));
     }
 
     @Transactional
@@ -60,7 +64,8 @@ public class ArticleService {
         article.setStatus(DRAFT);
         apply(article, form);
         try {
-            return Detail.from(store.insert(article));
+            Article saved = store.insert(article);
+            return withTags(saved, form.topics());
         } catch (DuplicateKeyException duplicate) {
             throw new BizException(SLUG_CONFLICT);
         }
@@ -71,7 +76,7 @@ public class ArticleService {
         if (form.version() == null) throw new BizException(PARAM_NOT_VALID);
         Article article = requireVersion(id, form.version());
         apply(article, form);
-        return save(article);
+        return withTags(save(article), form.topics());
     }
 
     @Transactional
@@ -80,7 +85,7 @@ public class ArticleService {
         if (article.getStatus() != DRAFT) throw new BizException(ARTICLE_STATE);
         article.setStatus(PUBLISHED);
         article.setPublishedAt(LocalDateTime.now(ZoneOffset.ofHours(8)));
-        return save(article);
+        return detail(save(article));
     }
 
     @Transactional
@@ -89,7 +94,7 @@ public class ArticleService {
         if (article.getStatus() != PUBLISHED) throw new BizException(ARTICLE_STATE);
         article.setStatus(DRAFT);
         article.setPublishedAt(null);
-        return save(article);
+        return detail(save(article));
     }
 
     private Article requireArticle(long id) {
@@ -106,6 +111,11 @@ public class ArticleService {
     }
 
     private void apply(Article article, ArticleForm form) {
+        // 老版本客户端省略 topics 时，原关联保持不变。
+        if (form.topics() != null) {
+            topics.validateAndLock(form.topics());
+            article.setCategoryId(form.topics().categoryId());
+        }
         article.setTitle(form.title().strip());
         article.setSlug(form.slug());
         article.setSummary(form.summary() == null ? "" : form.summary().strip());
@@ -113,10 +123,15 @@ public class ArticleService {
         article.setCover(form.cover() == null ? "desk" : form.cover());
     }
 
-    private Detail save(Article article) {
+    private Detail withTags(Article article, TopicService.Selection selection) {
+        if (selection != null) topics.saveTags(article.getId(), selection.tagIds());
+        return detail(article);
+    }
+
+    private Article save(Article article) {
         if (article.getStatus() == PUBLISHED && article.getMarkdown().isBlank()) throw new BizException(EMPTY_ARTICLE);
         try {
-            return Detail.from(store.replace(article).orElseThrow(() -> new BizException(ARTICLE_CHANGED)));
+            return store.replace(article).orElseThrow(() -> new BizException(ARTICLE_CHANGED));
         } catch (DuplicateKeyException duplicate) {
             throw new BizException(SLUG_CONFLICT);
         }

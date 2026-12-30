@@ -45,6 +45,7 @@ async function signOut() {
         <RouterLink to="/admin/articles" :class="{ 'router-link-active': route.name === 'edit-article' }">
           <Icon name="list" />文章管理
         </RouterLink>
+        <RouterLink to="/admin/topics"><Icon name="tag" />分类与标签</RouterLink>
         <RouterLink to="/admin/articles/new"><Icon name="quill" />写文章</RouterLink>
       </nav>
       <div class="work-account">

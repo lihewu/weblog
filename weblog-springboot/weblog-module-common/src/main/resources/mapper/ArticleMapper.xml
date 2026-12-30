@@ -22,18 +22,18 @@
     <sql id="publicConditions">
         WHERE status = 'PUBLISHED'
         <if test="filter.category != ''">
-            AND category_id = (SELECT id FROM category WHERE name = #{filter.category})
+            AND category_id = (SELECT id FROM category WHERE enabled AND name = #{filter.category})
         </if>
         <if test="filter.tag != ''">
             AND EXISTS (SELECT 1 FROM article_tag atg JOIN tag t ON t.id = atg.tag_id
-                        WHERE atg.article_id = article.id AND t.name = #{filter.tag})
+                        WHERE atg.active AND t.enabled AND atg.article_id = article.id AND t.name = #{filter.tag})
         </if>
         <foreach collection="filter.terms" item="term">
             AND (LOCATE(#{term}, title) &gt; 0 OR LOCATE(#{term}, summary) &gt; 0
               OR LOCATE(#{term}, markdown) &gt; 0
-              OR EXISTS (SELECT 1 FROM category c WHERE c.id = article.category_id AND LOCATE(#{term}, c.name) &gt; 0)
+              OR EXISTS (SELECT 1 FROM category c WHERE c.enabled AND c.id = article.category_id AND LOCATE(#{term}, c.name) &gt; 0)
               OR EXISTS (SELECT 1 FROM article_tag atg JOIN tag t ON t.id = atg.tag_id
-                         WHERE atg.article_id = article.id AND LOCATE(#{term}, t.name) &gt; 0))
+                         WHERE atg.active AND t.enabled AND atg.article_id = article.id AND LOCATE(#{term}, t.name) &gt; 0))
         </foreach>
     </sql>
     <select id="publicPage" resultType="com.lihewu.weblogmodulecommon.persistence.Article">
@@ -52,19 +52,19 @@
     </select>
     <select id="categories" resultType="com.lihewu.weblogmodulecommon.persistence.mapper.ArticleMapper$Topic">
         SELECT c.name, COUNT(*) FROM article a JOIN category c ON c.id = a.category_id
-        WHERE a.status = 'PUBLISHED' GROUP BY c.id, c.name ORDER BY MAX(a.published_at) DESC, MAX(a.id) DESC
+        WHERE a.status = 'PUBLISHED' AND c.enabled GROUP BY c.id, c.name ORDER BY MAX(a.published_at) DESC, MAX(a.id) DESC
     </select>
     <select id="tags" resultType="com.lihewu.weblogmodulecommon.persistence.mapper.ArticleMapper$Topic">
         SELECT t.name, COUNT(*) FROM article a
         JOIN article_tag atg ON atg.article_id = a.id JOIN tag t ON t.id = atg.tag_id
-        WHERE a.status = 'PUBLISHED' GROUP BY t.id, t.name
+        WHERE a.status = 'PUBLISHED' AND t.enabled AND atg.active GROUP BY t.id, t.name
         ORDER BY MAX(a.published_at) DESC, MAX(a.id) DESC, MIN(atg.sort_order), t.id
     </select>
     <select id="topicsFor" resultType="com.lihewu.weblogmodulecommon.persistence.mapper.ArticleMapper$ArticleTopic">
         SELECT a.id, c.name AS category, t.name AS tag FROM article a
-        LEFT JOIN category c ON c.id = a.category_id
-        LEFT JOIN article_tag atg ON atg.article_id = a.id
-        LEFT JOIN tag t ON t.id = atg.tag_id
+        LEFT JOIN category c ON c.id = a.category_id AND c.enabled
+        LEFT JOIN article_tag atg ON atg.article_id = a.id AND atg.active
+        LEFT JOIN tag t ON t.id = atg.tag_id AND t.enabled
         WHERE a.status = 'PUBLISHED' AND a.id IN
         <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
         ORDER BY a.id, atg.sort_order, t.id

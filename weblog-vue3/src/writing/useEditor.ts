@@ -22,6 +22,8 @@ export function useEditor() {
     const value = form.value
     return value.title !== saved.title || value.slug !== saved.slug || value.summary !== saved.summary
       || value.markdown !== saved.markdown || value.cover !== saved.cover
+      || value.topics.categoryId !== saved.topics.categoryId
+      || value.topics.tagIds.join(',') !== saved.topics.tagIds.join(',')
   })
   let sequence = 0
   let internal = false

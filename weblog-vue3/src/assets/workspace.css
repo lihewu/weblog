@@ -120,3 +120,10 @@
   .work-pagination .el-button { padding-inline: 10px; }
   .workspace .work-tabs button { padding-inline: 10px; }
 }
+
+@media (max-width: 460px) {
+  .work-sidebar { gap: 8px; padding-inline: 12px; }
+  .work-sidebar nav { flex: 1; gap: 0; }
+  .work-sidebar nav a { padding: 9px 5px; white-space: nowrap; font-size: 12px; }
+  .work-logo img { width: 25px; height: 25px; }
+}

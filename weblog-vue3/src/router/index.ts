@@ -70,6 +70,10 @@ const router = createRouter({
           component: () => import('@/views/admin/ArticleListView.vue'),
         },
         {
+          path: 'topics', name: 'admin-topics', meta: { title: '分类与标签' },
+          component: () => import('@/views/admin/TopicsView.vue'),
+        },
+        {
           path: 'articles/new', name: 'new-article', meta: { title: '写文章' },
           component: () => import('@/views/admin/EditorView.vue'),
         },

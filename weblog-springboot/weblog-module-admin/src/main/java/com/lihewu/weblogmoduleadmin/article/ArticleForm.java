@@ -1,5 +1,6 @@
 package com.lihewu.weblogmoduleadmin.article;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 public record ArticleForm(
@@ -9,5 +10,6 @@ public record ArticleForm(
         @Size(max = 400, message = "摘要不能超过 400 个字符") String summary,
         @NotNull(message = "请提供正文") @Size(max = 200000, message = "正文不能超过 20 万个字符") String markdown,
         @Pattern(regexp = "desk|train|cabin", message = "未知封面") String cover,
-        @Positive(message = "版本号无效") Integer version) {
+        @Positive(message = "版本号无效") Integer version,
+        @Valid TopicService.Selection topics) {
 }

@@ -48,3 +48,14 @@ test('只保留站内锚点、站内路径、HTTP(S) 与邮件地址', () => {
   for (const href of ['#part-1', '/articles', 'https://example.org/', 'mailto:sample@example.org']) assert.equal(safeHref(href), true)
   for (const href of ['javascript:void(0)', 'data:text/html,x', '//example.org', '/\\example.org', '\nhttps://example.org']) assert.equal(safeHref(href), false)
 })
+
+test('分类和标签编辑与已存版本独立，过多标签会阻止提交', () => {
+  const saved = { ...editFields(), title: '标签', slug: 'tag', topics: { categoryId: '1', tagIds: ['7'] } }
+  const form = editFields(saved)
+  form.topics.categoryId = null
+  form.topics.tagIds.push('9')
+  assert.deepEqual(saved.topics, { categoryId: '1', tagIds: ['7'] })
+  assert.equal(validate(form, false), '')
+  form.topics.tagIds = Array.from({ length: 11 }, (_, i) => String(i + 1))
+  assert.ok(validate(form, false))
+})

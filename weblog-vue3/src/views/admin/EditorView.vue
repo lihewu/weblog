@@ -5,6 +5,7 @@ import { ApiError } from '@/api/request'
 import Icon from '@/components/journal/JournalIcon.vue'
 import WorkError from '@/components/admin/WorkError.vue'
 import WritingPad from '@/components/admin/WritingPad.vue'
+import TopicSelector from '@/components/admin/TopicSelector.vue'
 import { covers } from '@/journal/pictures'
 import { useEditor } from '@/writing/useEditor'
 import '@/assets/editor.css'
@@ -66,6 +67,7 @@ const coverNames = { desk: '书桌', train: '车站', cabin: '木屋' }
           </label>
         </div>
         <p v-if="current && current.slug !== form.slug" class="work-message failure">更改文章地址后，原有链接将不再可用。</p>
+        <TopicSelector v-model="form.topics" :disabled="busy" />
         <WritingPad v-model="form.markdown" :disabled="busy" />
       </div>
     </template>

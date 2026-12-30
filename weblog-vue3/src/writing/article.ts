@@ -1,7 +1,13 @@
 export type ArticleStatus = 'DRAFT' | 'PUBLISHED'
 export type Cover = 'desk' | 'train' | 'cabin'
 
+export interface Selection {
+  categoryId: string | null
+  tagIds: string[]
+}
+
 export interface ArticleForm {
+  topics: Selection
   title: string
   slug: string
   summary: string
@@ -31,9 +37,12 @@ export interface Page<T> {
 }
 
 export function editFields(article?: ArticleForm): ArticleForm {
-  if (!article) return { title: '', slug: '', summary: '', markdown: '', cover: 'desk' }
+  if (!article) return { title: '', slug: '', summary: '', markdown: '', cover: 'desk', topics: { categoryId: null, tagIds: [] } }
   const { title, slug, summary, markdown, cover } = article
-  return { title, slug, summary, markdown, cover }
+  return {
+    title, slug, summary, markdown, cover,
+    topics: { categoryId: article.topics.categoryId, tagIds: [...article.topics.tagIds] },
+  }
 }
 
 export function suggestSlug(title: string) {
@@ -48,6 +57,7 @@ export function validate(form: ArticleForm, publishing: boolean) {
   if (form.slug.length > 120 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.slug)) {
     return '文章地址限 120 位小写字母、数字和单个短横线，不能以短横线开头或结尾。'
   }
+  if (form.topics.tagIds.length > 10) return '每篇文章最多选择 10 个标签。'
   if (form.summary.length > 400) return '摘要不能超过 400 个字符。'
   if (form.markdown.length > 200_000) return '正文不能超过 20 万个字符。'
   if (publishing && !form.markdown.trim()) return '发布前请填写正文。'

@@ -22,7 +22,12 @@ public enum ResponseCodeEnum implements BaseExceptionInterface {
     SLUG_CONFLICT("12002", "文章地址已被使用", HttpStatus.CONFLICT),
     ARTICLE_CHANGED("12003", "文章已更新，请核对最新内容再保存", HttpStatus.CONFLICT),
     ARTICLE_STATE("12004", "文章状态不允许此操作", HttpStatus.CONFLICT),
-    EMPTY_ARTICLE("12005", "发布文章需要填写正文", HttpStatus.BAD_REQUEST);
+    EMPTY_ARTICLE("12005", "发布文章需要填写正文", HttpStatus.BAD_REQUEST),
+    TOPIC_MISSING("13001", "分类或标签不存在", HttpStatus.NOT_FOUND),
+    TOPIC_DUPLICATE("13002", "该名称已存在", HttpStatus.CONFLICT),
+    TOPIC_USED("13003", "仍有关联文章，不能停用", HttpStatus.CONFLICT),
+    TOPIC_CHANGED("13004", "分类或标签已更新，请刷新后重试", HttpStatus.CONFLICT),
+    TOPIC_UNAVAILABLE("13005", "分类或标签不可用", HttpStatus.BAD_REQUEST);
 
     private final String errorCode;
     private final String errorMessage;

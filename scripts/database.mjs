@@ -207,10 +207,7 @@ function migrate(testOnly = false) {
       console.log(`[Weblog] weblog_${profile} 已应用 ${file}`)
     }
     const name = 'weblog_' + profile
-    for (const table of ['category', 'tag', 'article_tag']) {
-      mysql(`GRANT SELECT ON ${name}.${table} TO '${name}'@'127.0.0.1';`)
-    }
-    for (const table of ['admin_user', 'article']) {
+    for (const table of ['admin_user', 'article', 'category', 'tag', 'article_tag']) {
       mysql(`GRANT SELECT, INSERT, UPDATE ON ${name}.${table} TO '${name}'@'127.0.0.1';`)
     }
   }

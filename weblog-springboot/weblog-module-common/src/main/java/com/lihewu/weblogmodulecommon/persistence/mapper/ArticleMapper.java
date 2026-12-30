@@ -30,7 +30,7 @@ public interface ArticleMapper extends BaseMapper<Article> {
             UPDATE article
             SET title = #{title}, slug = #{slug}, summary = #{summary},
                 markdown = #{markdown}, cover = #{cover}, status = #{status},
-                published_at = #{publishedAt}, version = version + 1
+                published_at = #{publishedAt}, category_id = #{categoryId}, version = version + 1
             WHERE id = #{id} AND version = #{version}
             """)
     int updateVersioned(Article article);
