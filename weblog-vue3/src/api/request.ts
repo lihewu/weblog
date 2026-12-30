@@ -26,6 +26,14 @@ export function errorText(error: unknown) {
 
 const http = axios.create({ baseURL: '/api', timeout: 10000, allowAbsoluteUrls: false })
 
+const articleMessages: Record<string, string> = {
+  '12001': '找不到这篇文章，请返回文章列表查看。',
+  '12002': '这个文章地址已被使用，请换一个。',
+  '12003': '其他页面已更新这篇文章。你的输入仍保留在这里，请先打开最新版本比对。',
+  '12004': '文章状态已变化，请重新打开文章后再操作。',
+  '12005': '发布前请填写正文。',
+}
+
 function httpMessage(status: number) {
   switch (status) {
     case 400: return '请求参数有误，请检查后重试'
@@ -56,7 +64,7 @@ export async function request<T>(
       const { status, data } = error.response
       const reason = status === 429 && data?.errorCode === '11005'
         ? '登录尝试过多，请在 5 分钟后重试'
-        : httpMessage(status)
+        : articleMessages[data?.errorCode] ?? httpMessage(status)
       throw new ApiError('http', reason, status, data?.errorCode)
     }
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {

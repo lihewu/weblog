@@ -27,7 +27,7 @@ export async function currentAdmin() {
 }
 
 // 每次写操作前重新获取令牌，不跨登录、退出复用。
-async function post<T>(url: string, data?: unknown) {
+export async function post<T>(url: string, data?: unknown) {
   const csrf = await request<Csrf>('/admin/csrf')
   if (
     typeof csrf?.headerName !== 'string' || !/^X-(?:CSRF|XSRF)-TOKEN$/i.test(csrf.headerName) ||

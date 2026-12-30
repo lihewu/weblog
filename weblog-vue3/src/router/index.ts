@@ -45,18 +45,37 @@ const router = createRouter({
       ],
     },
     {
-      path: '/admin',
+      path: '/admin/login',
       component: () => import('@/layouts/AdminLayout.vue'),
       children: [
-        { path: '', redirect: { name: 'dashboard' } },
         {
-          path: 'login', name: 'login', meta: { title: '管理员登录' },
+          path: '', name: 'login', meta: { title: '管理员登录' },
           component: () => import('@/views/LoginView.vue'),
           props: () => ({ initialNotice: loginNotice }),
         },
+      ],
+    },
+    {
+      path: '/admin',
+      component: () => import('@/layouts/WorkspaceLayout.vue'),
+      meta: { requiresAuth: true },
+      children: [
+        { path: '', redirect: { name: 'dashboard' } },
         {
-          path: 'dashboard', name: 'dashboard', meta: { title: '管理后台', requiresAuth: true },
+          path: 'dashboard', name: 'dashboard', meta: { title: '管理后台' },
           component: () => import('@/views/DashboardView.vue'),
+        },
+        {
+          path: 'articles', name: 'admin-articles', meta: { title: '文章管理' },
+          component: () => import('@/views/admin/ArticleListView.vue'),
+        },
+        {
+          path: 'articles/new', name: 'new-article', meta: { title: '写文章' },
+          component: () => import('@/views/admin/EditorView.vue'),
+        },
+        {
+          path: 'articles/:id([1-9]\\d*)/edit', name: 'edit-article', meta: { title: '编辑文章' },
+          component: () => import('@/views/admin/EditorView.vue'),
         },
       ],
     },
@@ -67,7 +86,7 @@ router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth && to.name !== 'login') return
   const session = useSession()
   // 守卫刚刚查询过会话，跳转登录页时沿用这次结果。
-  if (to.name === 'login' && to.redirectedFrom && loginNotice) return
+  if (to.name === 'login' && to.redirectedFrom && (loginNotice || session.user === null)) return
   loginNotice = ''
   try {
     await session.restore(true)
