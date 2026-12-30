@@ -44,3 +44,19 @@ node scripts/backend.mjs
 - [旧数据快照](../weblog-springboot/db/legacy/posts.ts)和[生成程序](../weblog-springboot/db/legacy/generate.mjs)用于对照。前端不打包这些正文。每条历史内容以固定 `source_key` 识别，存在则跳过，后续改文、改地址或下架不会因再导入而被撤销。若全新导入发现地址已被其他内容占用，唯一约束使导入失败并回滚，不覆盖已有文章。
 - 变更前先备份。可先运行 `node scripts/database.mjs migrate-test` 单独迁移测试库，执行 `node scripts/build-backend.mjs`。通过后执行 `node scripts/database.mjs migrate` 补齐开发库并核对隔离。最后复查 `node scripts/database.mjs check`。请勿手工重复执行 DDL。
 - 回退时保留当前库。如果需要恢复迁移前状态，请从迁移前的完整备份恢复至新的空库，并使用配套应用版本。注意将备份后新写的文章单独保留，以免回退时丢失。
+
+## 备份验证和恢复
+
+日常备份可在项目 MySQL 运行时执行 `node scripts/database.mjs backup`。此命令只导出开发库，不备份工具、服务器账号授权、外观偏好或测试库。运行时暂停结构变更。将生成的 .sql 和 .sha256 文件成对保存到加密的独立位置，定期核对能否读取。恢复管理员仍需要原密码或另行执行受控重置。
+
+**本机恢复演练**使用 `node scripts/database.mjs rehearse`。关闭文章编辑与管理员操作，保留数据库运行。它只读取经过核对的本地开发库并生成新备份，核验校验值，然后创建带 UTC 时间的全新 `weblog_restore_…` 库，恢复六张表并核对迁移记录、建表结果、行数、内容校验与应用账号隔离。不接收外部文件、目标库或 SQL，不会切换应用。同名库会令导入中止。成功或失败都会保留已建演练库，演练前检查磁盘余量。演练库也含私有数据，谨慎保管，清理需单独确认。
+
+**使用历史备份恢复**需按下列流程另行安排。演练命令验证的是当前新备份。请勿将历史文件直接灌入原库。
+
+1. 暂停写入，记录当前代码、应用包、数据库迁移版本和备份时间。先备份当前状态，核实目标实例、恢复时间点和可接受的文章变动范围。
+2. 仅使用来源可信的备份。在 PowerShell 中将 `$file` 指向选中的 SQL 文件，用 `(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq (Get-Content -Raw -LiteralPath ($file + '.sha256')).Trim()` 比较。结果必须为 True。哈希不保证来源可信。检查 SQL 无切库、删表或跨库语句，不要用终端输出全文。
+3. 在隔离实例上创建一个同字符集的全新空库。用只对该空库有恢复权限的账号和 MySQL 8.4 客户端，校验服务器身份，指定目标库，将原始 SQL 文件按字节作为标准输入。不要在 PowerShell 用 `Get-Content` 管道重新编码文章，不把口令写到命令行。
+4. 核对表结构、外键、迁移文件校验值、文章数量与状态、代表性中文及表情、slug 和账号。使用相配套的应用副本验证登录、匿名隔离、阅读和写入。恢复后生成的新备份也要验证。若需切换，先取得目标及操作的明确授权，保留原库直至验收完成。
+5. 备份时间之后的新文章不会自动合并。回退前单独保存增量并逐项比对，避免覆盖新数据。不要直接复制运行中的 MySQL 数据目录。
+
+参考 MySQL 官方的[事务一致性备份](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html)、[恢复 SQL 格式备份](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html)和[数据表校验](https://dev.mysql.com/doc/refman/8.4/en/checksum-table.html)。

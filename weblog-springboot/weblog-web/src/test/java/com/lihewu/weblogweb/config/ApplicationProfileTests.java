@@ -37,6 +37,23 @@ class ApplicationProfileTests {
     }
 
     @Test
+    void productionDoesNotInheritLocalDatabaseOrPublishDocumentation() {
+        ConfigurableEnvironment env = config("prod");
+        assertThat(env.getActiveProfiles()).containsExactly("prod");
+        for (String key : new String[]{"url", "username", "password"}) {
+            assertThat(env.containsProperty("spring.datasource." + key)).as(key).isFalse();
+        }
+        assertThat(env.getProperty("spring.sql.init.mode")).isEqualTo("never");
+        assertThat(env.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
+        assertThat(env.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
+        assertThat(env.getProperty("server.servlet.session.cookie.secure")).isEqualTo("true");
+        assertThat(env.getProperty("server.servlet.session.cookie.http-only")).isEqualTo("true");
+        assertThat(env.getProperty("server.servlet.session.cookie.same-site")).isEqualTo("lax");
+        assertThat(env.getProperty("server.servlet.session.tracking-modes")).isEqualTo("cookie");
+        assertThat(env.getProperty("server.servlet.session.timeout")).isEqualTo("30m");
+    }
+
+    @Test
     void productionDirectoryIsRelativeAndOverridable() {
         ConfigurableEnvironment env = config("prod");
         assertThat(env.getProperty("weblog.log-dir")).isEqualTo("./weblog-logs");

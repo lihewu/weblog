@@ -62,9 +62,10 @@ function clientOptions(account) {
 
 function mysql(input, account = 'root', schema) {
   const args = [...clientOptions(account), '--connect-timeout=3', '--batch', '--skip-column-names', '--raw']
+  if (Buffer.isBuffer(input)) args.push('--binary-mode', '--local-infile=0')
   if (schema) args.push(`--database=weblog_${schema}`)
   if (account === 'initial') args.push('--connect-expired-password')
-  const result = spawnSync(bin('mysql'), args, { ...options, input, maxBuffer: 16 * 1024 * 1024 })
+  const result = spawnSync(bin('mysql'), args, { ...options, input, timeout: Buffer.isBuffer(input) ? 300000 : options.timeout, maxBuffer: 16 * 1024 * 1024 })
   if (result.status !== 0) {
     // 客户端的原始诊断可能包含操作值，仅携带错误号和行号。
     const code = result.stderr?.match(/ERROR \d+(?: \(\w+\))?(?: at line \d+)?/)?.[0]
@@ -260,6 +261,56 @@ export function backupDev() {
   return file
 }
 
+// 只接受本次在受保护目录中直接导出的开发快照，不接受路径、库名或外部 SQL。
+function rehearse() {
+  verifyDb()
+  checkSchema('dev')
+  const tables = ['admin_user', 'article', 'article_tag', 'category', 'schema_migration', 'tag']
+  if (mysql('SHOW FULL TABLES;', 'root', 'dev').split(/\r?\n/).sort().join('\n') !==
+      tables.map(table => table + '\tBASE TABLE').join('\n') || mysql('SHOW TRIGGERS;', 'root', 'dev')) {
+    throw new Error('开发库结构已变化，请先复核演练范围。')
+  }
+  const path = backupDev()
+  const contents = readFileSync(path)
+  const checksum = readFileSync(path + '.sha256', 'utf8').trim()
+  if (createHash('sha256').update(contents).digest('hex') !== checksum) throw new Error('备份校验不一致。')
+  const dump = contents.toString('utf8')
+  if (/^\s*(?:\/\*!\d+\s+)?(?:USE\b|DROP\b|TRUNCATE\b|DELETE\b|CREATE DATABASE\b|GRANT\b|SOURCE\b|\\)/im.test(dump)
+      || (dump.match(/^CREATE TABLE /gm) ?? []).length !== tables.length) {
+    throw new Error('备份不符合本地演练格式。')
+  }
+
+  const target = 'restore_' + new Date().toISOString().replace(/\D/g, '')
+  // 不使用 IF NOT EXISTS。任何同名库都必须阻止导入。
+  mysql('CREATE DATABASE weblog_' + target + ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;')
+  console.log('[Weblog] 仅在全新库 weblog_' + target + ' 中演练，完成后将保留该库。')
+  mysql(contents, 'root', target)
+  if (pending(target, migrations()).length) throw new Error('演练库迁移记录不完整。')
+  function signature(profile, table) {
+    const sql = 'SHOW CREATE TABLE ' + table + '; SELECT COUNT(*) FROM ' + table +
+      '; CHECKSUM TABLE ' + table + ' EXTENDED;'
+    const rows = mysql(sql, 'root', profile).split(/\r?\n/)
+    const digest = rows.pop().split('\t').pop()
+    if (!/^\d+$/.test(digest)) throw new Error('无法校验数据表 ' + table + '。')
+    return rows.join('\n') + '\n' + digest
+  }
+  for (const table of tables) {
+    if (signature('dev', table) !== signature(target, table)) {
+      throw new Error(table + ' 校验未通过，检查演练期间是否仍在写入。不要切换原库。')
+    }
+  }
+  for (const account of envs) {
+    try {
+      mysql('SELECT id FROM weblog_' + target + '.article LIMIT 0;', account, account)
+    } catch (error) {
+      if (/ERROR (1142|1044)\b/.test(error.message)) continue
+      throw error
+    }
+    throw new Error('应用账号可跨库读取演练数据，请核对权限。')
+  }
+  console.log('[Weblog] 演练成功。迁移历史、6 张表的结构、行数与内容校验相符，应用账号不能跨库读取。')
+}
+
 async function main(command) {
   switch (command) {
     case 'init': await initialize(); migrate(); verifySeparation(); break
@@ -267,9 +318,10 @@ async function main(command) {
     case 'migrate': migrate(); verifySeparation(); break
     case 'start': await startDb(); console.log('[Weblog] MySQL 已启动，127.0.0.1:3307'); break
     case 'backup': backupDev(); break
+    case 'rehearse': rehearse(); break
     case 'check': verifySeparation(); break
     case 'stop': await stopDb(); console.log('[Weblog] 本地 MySQL 已关闭。'); break
-    default: throw new Error('用法为 node scripts/database.mjs init | start | migrate-test | migrate | check | backup | stop')
+    default: throw new Error('用法为 node scripts/database.mjs init | start | migrate-test | migrate | check | backup | rehearse | stop')
   }
 }
 

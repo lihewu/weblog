@@ -28,4 +28,8 @@
 
 保留 [start-frontend.cmd](start-frontend.cmd)，使用 `npm.cmd --offline run dev:local`，可单独调试页面，读取文章和后台仍需后端。重复启动会复用本项目的快捷启动前端。手动 `npm run dev` 是独立进程。单独启动的服务窗口可按 Ctrl+C 或输入 `q` 后回车停止。请按窗口输出识别服务，部分 Windows Terminal 设置不会显示自定义标题。
 
+## 部署准备
+
+目前只在本机验证。数据库迁移、受限管理入口、HTTPS、Nginx 配置、备份与回退要求见[上线前清单](docs/deployment-preparation.md)。生产操作需要单独授权。不要把开发库或测试草稿上传到公网。
+
 更多信息见[项目总览](PROJECT_SUMMARY.md)、[文章接口](docs/articles.md)和[工作日志](worklogs/README.md)。

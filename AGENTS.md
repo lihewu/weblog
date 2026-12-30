@@ -59,7 +59,7 @@ node scripts/build-backend.mjs
 node scripts/backend.mjs
 ```
 
-构建入口清理子进程的 profile、日志等外部覆盖，仅注入测试库环境变量，使用项目 Maven 离线执行 `clean package` 和全部测试。开发入口单独传入开发库环境变量。不能用生产资源或开发库跑集成测试，不因缺少数据库跳过用例。仅在全新、已获授权的环境按说明初始化数据库。访问 `http://127.0.0.1:8080/doc.html`，从左上角分组切换至 `weblog-web` 查看 `POST /test`。涉及文档组件升级时，用浏览器检查资源、中文界面和两个分组。
+构建入口清理子进程的 profile、日志等外部覆盖，仅注入测试库环境变量，使用项目 Maven 离线执行 `clean package` 和全部测试。开发入口单独传入开发库环境变量。不能用生产资源或开发库跑集成测试，不因缺少数据库跳过用例。仅在全新、已获授权的环境按说明初始化数据库。`node scripts/database.mjs rehearse` 会生成新备份并保留一个新演练库，只在需要验证恢复且暂停写入时按说明使用。访问 `http://127.0.0.1:8080/doc.html`，从左上角分组切换至 `weblog-web` 查看 `POST /test`。涉及文档组件升级时，用浏览器检查资源、中文界面和两个分组。
 
 前端 `weblog-vue3/`，按需执行 `npm run dev`、`npm run type-check`、`npm run build`。PowerShell 如限制脚本执行，可使用 `npm.cmd`。前端修改同时执行 `node --test tests/*.test.mjs`。
 
