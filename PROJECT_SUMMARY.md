@@ -1,6 +1,6 @@
 # Weblog 项目整理汇总
 
-> 更新于 2026-12-29。协作流程见 [AGENTS.md V1.1](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
+> 更新于 2026-12-30。协作流程见 [AGENTS.md V1.1](AGENTS.md)，阶段记录见[工作日志规范](worklogs/README.md)和[模板](worklogs/_TEMPLATE.md)。
 
 ## 1. 项目概览
 
@@ -46,7 +46,7 @@ weblog/                                 # git 仓库根
 ├── AGENTS.md                           # 开发约束与协作规范（AI/协作者必读）
 ├── PROJECT_SUMMARY.md                  # 本文档
 ├── docs/                               # 产品设计与架构文档
-│   └── product-design.md               # 个人博客产品与界面设计蓝图（V0.1 草案）
+│   └── product-design.md               # 个人博客产品与界面设计蓝图（V0.2）
 ├── worklogs/                           # 开发工作日志（生成式软件工程模式）
 │   ├── README.md                       # 日志规范
 │   ├── _TEMPLATE.md                    # 日志模板
@@ -188,4 +188,4 @@ weblog-web (可启动、打包)
 1. 独立评估 Spring Boot 4.2.x 稳定补丁版，保留 JDK 17 并在迁移时调整编译目标。改用 4.1.x 或替换 Knife4j 需额外确认。
 2. 使用独立的 MySQL 8.4 LTS 和 MyBatis-Plus，开发与测试分库分账号。通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
 
-个人博客产品功能与 Bento 毛玻璃前台界面蓝图（V0.1 草案）已沉淀至 [product-design.md](docs/product-design.md)，待二轮修订确认后按阶段进入具体设计与开发；生产部署留待后续安排。
+个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。
