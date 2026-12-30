@@ -14,7 +14,11 @@
 - 需要 PATH 中已有 `node.exe` 和 `npm.cmd`，Node 版本需满足 [package.json](weblog-vue3/package.json) 的 `engines.node`。项目本地依赖应已放在 `weblog-vue3/node_modules/`。
 - 脚本相对自身定位前端，使用 `npm.cmd --offline run dev:local`。缺少工具、依赖或入口文件时会说明原因并等待按键。脚本不安装软件或依赖。新增安装按[项目规范](AGENTS.md)单独确认。
 - 同一项目目录通过该脚本或 `dev:local` 启动的实例会复用。手动运行的 `npm run dev` 和其他程序独立运行，脚本不会停止它们。端口不同，浏览器保存的外观偏好也各自独立。
-- 若浏览器未自动打开，复制窗口中的完整地址访问。后台登录需要另行启动后端，认证接口仍待联调。
+- 若浏览器未自动打开，复制窗口中的完整地址访问。后台登录需要同时运行本地数据库和后端。
+
+## 管理员
+
+后台使用独立数据库与服务端会话。先看[数据库和后端启动说明](docs/local-database.md)，再双击 [admin-weblog.cmd](admin-weblog.cmd) 设置首位管理员，登录地址为 [管理后台](http://127.0.0.1:5182/admin/login)。详见[管理员说明](docs/admin.md)。
 
 ## 启动入口
 

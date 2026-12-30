@@ -13,11 +13,22 @@ spring:
     init:
       mode: never
 
+server:
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: WEBLOGSESSION
+        http-only: true
+        same-site: lax
+
 mybatis-plus:
   configuration:
     # 任何环境均不记录绑定值或查询结果。
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
     map-underscore-to-camel-case: true
+    local-cache-scope: statement
   global-config:
     banner: false
 

@@ -6,7 +6,7 @@
 
 - **定位**：前后端分离的个人博客 / 个人网站（`pom.xml` 中的描述为“前后端分离博客 Weblog By 黎鹤舞”）。
 - **架构**：后端 Spring Boot 多模块 Maven 工程（`weblog-springboot`）+ 前端 Vue 3 + TypeScript + Vite 工程（`weblog-vue3`）。
-- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。真实鉴权与在线写作仍待接入。
+- **当前进度**　后端已接入真实 MySQL 和 MyBatis-Plus，提供基础数据访问和测试接口。前端已提供公开首页、静态文章阅读和管理后台登录界面。管理员已可本地初始化、登录、刷新恢复、退出和重置密码。在线写作待接入。
 - **协作方式**：默认分支 `master`，阶段验收后按当前分支推送到 Gitee 和 GitHub 并分别核验。实际分支、改动和远端状态以 Git 实查为准。
 - **决策管理**：第 8 节列出已确认的后续方向。重大选型按需记录在 `docs/decisions/NNNN-主题.md`，安装仍需逐次确认方式和完整路径。
 - **作者标识**：包名 `com.lihewu`，提交者 `lihewu`。
@@ -24,6 +24,7 @@
 | AOP | `spring-boot-starter-aspectj`，用于自定义操作日志切面 |
 | 参数校验 | Jakarta Validation 3.1.1、Hibernate Validator 9.1.6.Final |
 | 编译辅助 | Lombok 1.18.48，不打入可执行 JAR |
+| 管理认证 | Spring Security 7.2.1、服务端 Session、BCrypt 12、CSRF |
 | 持久化 | MySQL 8.4.13.1、MyBatis-Plus 3.5.19、Connector/J 26.10.0、HikariCP 7.1.0 |
 | 其他 | `spring-boot-starter-actuator`（weblog-web） |
 | 仓库源 | Maven Central、阿里云公共仓库 |
@@ -39,7 +40,7 @@
 | Markdown | 已锁定 marked 18.4.5 和 DOMPurify 3.5.2，供后续预览与公开阅读共用 |
 | 其他 | `npm-run-all2`、`@vitejs/plugin-vue`，别名 `@` → `src` |
 
-前端启动方式和待联调的认证契约见[前端说明](weblog-vue3/README.md)。
+前端启动方式和认证契约见[前端说明](weblog-vue3/README.md)。
 
 ## 3. 目录结构
 
@@ -86,7 +87,8 @@ weblog/                                 # git 仓库根
 │   │       ├── enums/ResponseCodeEnum.java
 │   │       ├── exception/{BaseExceptionInterface, BizException, GlobalExceptionHandler}.java
 │   │       └── utils/{Response, JsonUtil}.java
-│   └── weblog-module-admin/            # 【管理后台模块】仅有 pom 和空目录，尚无代码
+│   └── weblog-module-admin/            # 【管理后台模块】管理员认证与会话接口
+│       ├── src/main/java/com/lihewu/weblogmoduleadmin/
 │       └── pom.xml
 └── weblog-vue3/                        # Vue 3 公开博客和管理后台
     ├── package.json / package-lock.json / vite.config.ts / tsconfig*.json / index.html
@@ -149,8 +151,8 @@ weblog-web (可启动、打包)
 - `LocalTime`：`HH:mm:ss`
 
 ### 4.7 接口文档（Knife4j）
-- `Knife4jConfig`：文档标题“Weblog 接口文档”，两个分组 `weblog-web`（扫描 `com.lihewu.weblogweb.controller`）与 `weblog-admin`（扫描 `com.lihewu.weblogmoduleadmin.controller`，当前该包不存在，分组为空）。
-- 由 `weblog-web` 统一装配。访问 `/doc.html`，在中文界面左上角选择 `weblog-web` 查看测试接口。首次打开可能显示空的管理组。分组发现地址为 `/v3/api-docs/swagger-config`，对应 `/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`。
+- `Knife4jConfig`：文档标题“Weblog 接口文档”，两个分组 `weblog-web`（扫描 `com.lihewu.weblogweb.controller`）与 `weblog-admin`（扫描 `com.lihewu.weblogmoduleadmin.controller`，包含管理员会话接口）。
+- 由 `weblog-web` 统一装配。访问 `/doc.html`，在中文界面左上角选择 `weblog-web` 查看测试接口。首次打开可能选择管理组。分组发现地址为 `/v3/api-docs/swagger-config`，对应 `/v3/api-docs/weblog-web`、`/v3/api-docs/weblog-admin`。
 
 ### 4.8 日志
 - 入口模块统一设置 `spring.application.name=weblog` 和默认环境 `dev`。Spring 测试显式激活 `test`，其配置仅在测试类路径下。两者均只输出控制台。根日志级别 INFO，仅开发环境将 `com.lihewu` 调为 DEBUG。
@@ -159,6 +161,7 @@ weblog-web (可启动、打包)
 ### 4.9 测试（`weblog-web/src/test`）
 | 测试类 | 覆盖内容 |
 |---|---|
+| `SessionTests`、`LoginAttemptsTests` | 真实账号、会话与 CSRF、限流时间边界、密码轮换、账号停用 |
 | `PersistenceTests` | MySQL 8.4 分库隔离、TLS、字符集、约束、账号会话版本、文章乐观锁、发布下架和事务回滚 |
 | `WeblogWebApplicationTests` | 实际测试环境与控制台输出、通过 Spring 代理验证年龄上界 |
 | `ApplicationProfileTests` | 配置隔离、应用名、默认环境、日志目录覆盖 |
@@ -174,6 +177,10 @@ weblog-web (可启动、打包)
 
 [本地数据库](docs/local-database.md)固定在回环 3307，分开发和测试账号。SQL 版本记录与校验、备份、迁移、数据库启停均由独立脚本处理。应用不自动建表。账号、文章及其 Mapper 和数据服务位于 common。新版本先在测试库验证。
 
+### 4.11 管理员认证
+
+参阅[使用说明](docs/admin.md)。后台路径只有登录与获取 CSRF 的入口允许匿名调用，其他管理请求都要校验管理员权限。凭据、Session ID 和令牌不写业务日志。重置密码后旧会话失效。文档、健康检查和测试接口限定为本地开发或测试环境，生产关闭 OpenAPI。
+
 ## 5. 前端现状
 
 - `/` 为公开首页，提供个人介绍、导航、最新文章、分类标签、时钟日历、搜索和外观设置。预留的 GitHub 热力图归项目页，首页不展示。查看[前端说明](weblog-vue3/README.md)了解路由和验证方式。
@@ -183,13 +190,13 @@ weblog-web (可启动、打包)
 - 使用 Element Plus 按需引入按钮，桌面双栏、移动单栏，提供必填校验、密码显隐、回车提交、防重和错误反馈。
 - Pinia 区分待初始化、已登录与未登录。刷新后向后端请求当前用户，恢复失败时不展示受保护内容。仅保留内存状态。浏览器不自行持久化密码、会话标识或登录标记。
 - Axios 通过同源 `/api/` 调用服务，Vite 开发代理移除 `/api` 后发往本机 8080。分别处理 HTTP、业务、网络、超时及响应格式异常。写操作前获取 CSRF 令牌。
-- 真实认证接口尚未提供，后台用户信息展示、登录成功、会话恢复与退出仍需阶段 C 联调。当前没有模拟账号。
+- 真实管理员登录、刷新会话、身份展示、退出和限流反馈已联调。没有预设账号，使用根目录 `admin-weblog.cmd` 设置。
 
 ## 6. 已知问题与待确认项
 
 | 位置 | 现状 | 下一步 |
 |---|---|---|
-| 登录与持久化 | 分库和数据服务已验证，尚未接入真实鉴权 | 验证过滤器错误响应、日志安全和会话管理 |
+| 登录与持久化 | 真实认证已验证，限流仅在当前进程生效 | 部署前核对反向代理来源与管理入口访问控制 |
 | 接口文档 | 开发环境可访问文档和分组 JSON | 部署前单独确认生产环境的文档访问策略 |
 | JDK | 保留现有 17.0.12 | 部署前复核受支持的安全补丁，升级按安装规则另行确认 |
 
@@ -209,7 +216,7 @@ weblog-web (可启动、打包)
 已确认并完成[环境准备](worklogs/2026-12-30-06-本地开发环境准备.md)。项目本地 MySQL 8.4.13.1 Windows ZIP 已验签解压，三项可执行文件报告 8.4.13。MyBatis-Plus 3.5.19、Connector/J 26.10.0、Spring Security 7.2.1 及配套测试依赖已在项目 Maven 仓库中备好。新安装仍按协作规范单独确认。
 
 1. 已完成[持久化层](worklogs/2026-12-30-07-数据库与持久化.md)，分库分账号，建表、映射、事务与回滚已验收。
-2. 持久化验收后，再通过 Spring Security、服务端 Session、HttpOnly Cookie、BCrypt 和 CSRF 实现管理员登录、刷新恢复、退出和鉴权。
+2. 已交付[管理员认证](worklogs/2026-12-30-08-真实管理员认证.md)，本地开发库由所有者自行初始化。
 3. 文章后端、在线写作、公开数据接入、分类标签、本地联合启动和验收文档按顺序独立交付。此轮只做本地验证。
 
 个人博客产品功能与界面设计蓝图已修订至 V0.2（轻二次元实用导向、ShokaX 动效 + Bento 毛玻璃融合、亮/暗双壁纸与阅读页降噪体系），见 [product-design.md](docs/product-design.md)；后续按阶段进入具体设计与开发，生产部署留待后续安排。

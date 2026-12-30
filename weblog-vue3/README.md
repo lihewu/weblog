@@ -39,7 +39,7 @@ PowerShell 可用 `npm.cmd`。需要 Vue DevTools 时，在启动开发服务器
 - 访客偏好单独写入浏览器 `localStorage` 的 `weblog.appearance.v1`。无效值按字段回退，存储受限时当次仍可使用。恢复默认可重置这些设置。偏好不含登录信息，也不改变其他访客的页面。
 - 壁纸、头像、日历插画与封面使用内置 imagegen 原创插画的 [WebP 版本](src/assets/journal/)。未启用壁纸上传、管理员布局配置、统计和项目页热力图。
 
-## 认证接口约定（待阶段 C 联调）
+## 认证接口约定
 
 开发服务器将同源 `/api/` 请求移除 `/api` 后发往 `http://127.0.0.1:8080`。后端启动方式见[项目规范第 3.2 节](../AGENTS.md)。统一响应含 `success`、`data`、`errorCode`、`message`，前端同时检查 HTTP 状态和业务结果。
 
@@ -50,4 +50,4 @@ PowerShell 可用 `npm.cmd`。需要 Vue DevTools 时，在启动开发服务器
 | `POST /api/admin/login` | JSON 提交 `username` 和 `password`，成功后读取同一用户结构 |
 | `POST /api/admin/logout` | 服务端注销会话，成功后清除前端状态 |
 
-阶段 B 尚无真实认证服务。此时请求可能返回 404 或代理错误，不能通过登录进入后台。不得用本地登录标记或虚构用户代替联调。上线前还需配置同源 API 转发、前端历史路由回退和生产访问控制。
+真实会话已经联调。管理员初始化、重置、空闲过期及登录限制见[管理员说明](../docs/admin.md)。生产环境仍需 HTTPS、同源转发、历史路由回退和入口访问控制。

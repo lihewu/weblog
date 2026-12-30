@@ -12,12 +12,15 @@ export const useSession = defineStore('session', () => {
   })
   let pending: Promise<void> | undefined
 
-  async function restore() {
-    if (state.value !== 'pending') return
+  async function restore(force = false) {
+    if (!force && state.value !== 'pending') return
     pending ??= currentAdmin()
       .then((admin) => { user.value = admin })
       .catch((error: unknown) => {
-        if (!(error instanceof ApiError && error.status === 401)) throw error
+        if (!(error instanceof ApiError && error.status === 401)) {
+          user.value = undefined
+          throw error
+        }
         user.value = null
       })
       .finally(() => { pending = undefined })

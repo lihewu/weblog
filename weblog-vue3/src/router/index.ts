@@ -70,7 +70,7 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && to.redirectedFrom && loginNotice) return
   loginNotice = ''
   try {
-    await session.restore()
+    await session.restore(true)
   } catch (error) {
     if (to.meta.requiresAuth) loginNotice = errorText(error)
   }

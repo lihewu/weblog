@@ -33,6 +33,7 @@ async function submit() {
     await router.replace({ name: 'dashboard' })
   } catch (error) {
     feedback.value = errorText(error)
+    password.value = ''
     visible.value = false
   } finally {
     busy.value = false
@@ -55,7 +56,7 @@ async function submit() {
           </svg>
           <input
             id="username" ref="accountField" v-model="username" name="username"
-            placeholder="请输入用户名" autocomplete="username" autocapitalize="none"
+            placeholder="请输入用户名" autocomplete="username" maxlength="48" autocapitalize="none"
             spellcheck="false" required :readonly="busy"
             :aria-invalid="submitted && !username.trim()" aria-describedby="username-error"
           >

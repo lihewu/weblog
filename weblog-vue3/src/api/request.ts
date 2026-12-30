@@ -54,7 +54,10 @@ export async function request<T>(
     if (!axios.isAxiosError(error)) throw error
     if (error.response) {
       const { status, data } = error.response
-      throw new ApiError('http', httpMessage(status), status, data?.errorCode)
+      const reason = status === 429 && data?.errorCode === '11005'
+        ? '登录尝试过多，请在 5 分钟后重试'
+        : httpMessage(status)
+      throw new ApiError('http', reason, status, data?.errorCode)
     }
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
       throw new ApiError('timeout', '请求超时，请稍后重试')
