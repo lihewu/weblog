@@ -1,4 +1,4 @@
-# Weblog 项目开发与协作规范 V1.2
+# Weblog 项目开发与协作规范 V1.3
 
 适用于本仓库全部代码与文档。Weblog 是前后端分离的个人博客，后端为 Spring Boot 多模块工程，前端使用 Vue 3、TypeScript 和 Vite。
 
@@ -48,14 +48,16 @@
 
 Windows PowerShell，分别在对应子目录运行。后端使用 JDK 17 和 Java 17 编译目标，Node 版本要求见 [package.json](weblog-vue3/package.json)。`.tools/` 和 `node_modules/` 未入库，缺失时遵守第 2 节。
 
-后端 `weblog-springboot/` 使用已有缓存。默认环境为 `dev`，Spring 测试显式使用 `@ActiveProfiles("test")`。运行前排除外部 profile 和日志配置覆盖，确认环境与生产资源隔离。首次移除旧资源后用 `clean test` 清理残留的编译产物。
+后端 `weblog-springboot/` 使用项目本地缓存，默认 `dev`，Spring 测试显式使用 `@ActiveProfiles("test")`。本地开发和集成测试需要独立的 MySQL 8.4 及已迁移的分库账号。详见[本地数据库说明](docs/local-database.md)。在仓库根目录逐条运行，先检查上一条成功。
 
 ```powershell
-$repository = (Resolve-Path .tools/maven-repository).Path
-.\.tools\apache-maven-3.9.16\bin\mvn.cmd -o "-Dmaven.repo.local=$repository" test
+node scripts/database.mjs start
+node scripts/database.mjs check
+node scripts/build-backend.mjs
+node scripts/backend.mjs
 ```
 
-全量测试并打包可将末尾的 `test` 换为 `clean package`。从 `weblog-web/target/` 选择本次生成的可执行 JAR，用 `java -jar <实际文件路径> --spring.profiles.active=dev --server.address=127.0.0.1` 启动。访问 `http://127.0.0.1:8080/doc.html`，从左上角分组切换至 `weblog-web` 查看 `POST /test`。涉及文档组件升级时，用浏览器检查资源、中文界面和两个分组。
+构建入口清理子进程的 profile、日志等外部覆盖，仅注入测试库环境变量，使用项目 Maven 离线执行 `clean package` 和全部测试。开发入口单独传入开发库环境变量。不能用生产资源或开发库跑集成测试，不因缺少数据库跳过用例。仅在全新、已获授权的环境按说明初始化数据库。访问 `http://127.0.0.1:8080/doc.html`，从左上角分组切换至 `weblog-web` 查看 `POST /test`。涉及文档组件升级时，用浏览器检查资源、中文界面和两个分组。
 
 前端 `weblog-vue3/`，按需执行 `npm run dev`、`npm run type-check`、`npm run build`。PowerShell 如限制脚本执行，可使用 `npm.cmd`。
 
@@ -67,6 +69,7 @@ $repository = (Resolve-Path .tools/maven-repository).Path
 - JSON 接口响应体统一为 `Response<T>`，可用 `ResponseEntity<Response<T>>` 控制 HTTP 状态。异常码集中在 `ResponseCodeEnum`。业务异常由 `GlobalExceptionHandler` 统一映射，新增异常时检查已有处理器能否覆盖，必要时补齐处理和测试。禁止在各 Controller 重复拼装错误响应。
 - Controller 加 `@Tag`，方法加 `@Operation`。请求使用 `@Validated` 与 Jakarta Validation（`jakarta.validation`）校验，错误信息用中文。时间类型用 `java.time`，格式化交给 `JacksonConfig`。
 - 使用 Jackson 3 的 `tools.jackson` 数据绑定和核心 API，注解仍用 `com.fasterxml.jackson.annotation`。保持接口与 `JsonUtil` 的日期规则一致。升级时核对可执行 JAR 内的实际版本及时间读写结果。
+- 数据访问复用 common 的 MyBatis-Plus Mapper。禁止打印 SQL 绑定参数或结果、将凭据实体直接用作响应。数据库变更按 `weblog-springboot/db/migration/VNNN__name.sql` 追加，先备份，先测后开发，保留已执行脚本和校验值。
 - 按环境配置 `application-{profile}.yml`。优先使用 Spring Boot BOM，未托管的版本由父 POM 统一管理，子模块不重复声明，不擅自覆盖 Spring Boot 管理版本。测试放在 `weblog-web/src/test`。
 
 ### 4.2 前端

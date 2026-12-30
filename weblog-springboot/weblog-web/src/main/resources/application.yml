@@ -4,5 +4,22 @@ spring:
   profiles:
     default: dev
 
+  datasource:
+    hikari:
+      maximum-pool-size: 6
+      minimum-idle: 1
+      connection-timeout: 5000
+  sql:
+    init:
+      mode: never
+
+mybatis-plus:
+  configuration:
+    # 任何环境均不记录绑定值或查询结果。
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
 logging:
   config: classpath:logback-weblog.xml

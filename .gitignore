@@ -1,0 +1,9 @@
+# Local configuration, runtime logs and private database backups
+.env
+.env.*
+!.env.example
+*.log
+*.sql.part
+*.sql.gz
+*.sql.sha256
+/backups/
